@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Δυναμικό και δυναμική ενέργεια</title>
+<style>
+/*
+VOICE: εργαστηριακό φύλλο για τον διαδραστικό πίνακα· καθαρό, μεγάλα γράμματα, μία δραστηριότητα ανά οθόνη.
+IDEA: τοπογραφικός χάρτης· το δυναμικό είναι το «υψόμετρο» του ηλεκτρικού πεδίου, οι ισοδυναμικές οι ισοϋψείς.
+PICTURE: ζωντανός χάρτης δυναμικού, φορτία που κινούνται σε διαδρομές, γραφήματα U–r και V–x.
+COLOUR and TYPE: λευκό χαρτί, μελάνι σκούρο πετρόλ· κόκκινο = θετικό, μπλε = αρνητικό, ώχρα = ενέργεια/έργο. Γραμματοσειρές συστήματος (χωρίς internet).
+LAYOUT: πάνω μπάρα, βήματα, κάρτες σε μία στήλη, κουτί «Στο τετράδιο», κάτω πλοήγηση.
+*/
+:root{
+  --paper:#F4F6F5;
+  --card:#FFFFFF;
+  --ink:#172A30;
+  --muted:#56656B;
+  --line:#D2DADC;
+  --acc:#E3A21A;
+  --pos:#D2452F;
+  --neg:#1F5FBF;
+  --en:#B47A00;
+  --ok:#23864F;
+  --bad:#B83227;
+  --font-body:"Segoe UI","Noto Sans","Helvetica Neue",Arial,sans-serif;
+  --scale:1;
+  color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+html{font-size:calc(18px * var(--scale));background:var(--paper)}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);line-height:1.5;overflow-x:clip}
+h1,h2,h3{text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:1.35rem;font-weight:800}
+h2{font-size:1.75rem;font-weight:800}
+h3{font-size:1.15rem;font-weight:700}
+p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--neg);outline-offset:2px}
+
+.top{display:flex;align-items:center;gap:16px;padding:12px 20px;background:var(--ink);color:#fff;flex-wrap:wrap}
+.top .brand{display:flex;align-items:center;gap:12px;flex:1;min-width:260px}
+.top small{display:block;color:#C3D0D4;font-size:.8rem;font-weight:500}
+.band{height:8px;background:linear-gradient(90deg,var(--pos),#F2C9C1 30%,#fff 50%,#C3D3EE 70%,var(--neg))}
+.tools{display:flex;gap:8px}
+.tbtn{background:transparent;border:1.5px solid #6B8088;color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;min-height:44px}
+.tbtn:hover{border-color:var(--acc)}
+
+.steps{display:flex;gap:6px;padding:10px 20px;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--card)}
+.steps button{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 14px 6px 6px;cursor:pointer;white-space:nowrap;min-height:44px;font-size:.9rem;flex:none}
+.steps button b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--card);border:1.5px solid var(--line);font-variant-numeric:tabular-nums}
+.steps button[aria-current="step"]{border-color:var(--ink);background:var(--ink);color:#fff}
+.steps button[aria-current="step"] b{background:var(--acc);border-color:var(--acc);color:var(--ink)}
+
+main{max-width:1100px;margin:0 auto;padding:24px 20px 120px}
+.sheet{display:flex;flex-direction:column;gap:22px}
+.sheet[hidden]{display:none}
+.kicker{font-size:.85rem;font-weight:700;color:var(--muted)}
+.lead{font-size:1.15rem;max-width:62ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.theory{border-left:6px solid var(--en)}
+.formula{font-size:1.6rem;font-weight:700;font-family:"Cambria Math","Times New Roman",serif;text-align:center;padding:6px 0}
+.notebook{border:2px dashed var(--ink);border-radius:12px;padding:16px 20px;background:#FFF8E6;display:flex;flex-direction:column;gap:6px}
+.notebook h3{display:flex;align-items:center;gap:8px}
+.notebook h3::before{content:"";width:18px;height:18px;border-radius:3px;background:linear-gradient(90deg,var(--pos) 50%,var(--neg) 50%)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));gap:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.q{font-weight:600;font-size:1.05rem}
+.qnum{display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:8px;background:var(--ink);color:#fff;font-size:.9rem;margin-right:8px;font-variant-numeric:tabular-nums}
+.note{color:var(--muted);font-size:.95rem}
+.pos{color:var(--pos);font-weight:700}.neg{color:var(--neg);font-weight:700}.en{color:var(--en);font-weight:700}
+
+.btn{border:2px solid var(--ink);background:var(--ink);color:#fff;border-radius:10px;padding:10px 18px;cursor:pointer;min-height:48px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.hz{background:var(--acc);border-color:var(--acc);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.opt{border:2px solid var(--line);background:var(--card);border-radius:10px;padding:12px 16px;cursor:pointer;text-align:left;min-height:52px;font-size:1rem;width:100%}
+.opt:hover{border-color:var(--ink)}
+.opt.right{border-color:var(--ok);background:#E7F5EC}
+.opt.wrong{border-color:var(--bad);background:#FBEAE8;text-decoration:line-through;text-decoration-color:var(--bad)}
+.opts{display:grid;gap:8px}
+.fb{font-weight:600;min-height:1.5em}
+.fb.good{color:var(--ok)}
+.fb.no{color:var(--bad)}
+.explain{background:#FBF3E0;border-radius:10px;padding:12px 16px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{border:2px solid var(--line);background:var(--card);border-radius:10px;padding:10px 16px;cursor:pointer;min-height:48px;font-weight:600}
+.seg button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+
+.num{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.num input{font:inherit;font-size:1.15rem;width:9em;padding:10px 12px;border:2px solid var(--line);border-radius:10px;text-align:right;font-variant-numeric:tabular-nums;background:#fff;color:var(--ink)}
+.num input:focus{border-color:var(--neg)}
+.num input.good{border-color:var(--ok);background:#E7F5EC}
+.num input.no{border-color:var(--bad);background:#FBEAE8}
+.unit{color:var(--muted);font-weight:600}
+.sol{background:#F0F2F1;border-radius:10px;padding:12px 16px;font-variant-numeric:tabular-nums}
+.sol p+p{margin-top:4px}
+
+.vote{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border:2px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--card);cursor:pointer;text-align:left;width:100%}
+.vote:hover{border-color:var(--ink)}
+.vote .letter{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--paper);border:2px solid var(--ink);font-weight:800}
+.vote .count{font-size:1.4rem;font-weight:800;font-variant-numeric:tabular-nums;min-width:2ch;text-align:right}
+.vote .bar{grid-column:2 / 4;height:8px;border-radius:4px;background:var(--paper);overflow:hidden}
+.vote .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.vote.correct{border-color:var(--ok);background:#E7F5EC}
+
+svg text{font-family:var(--font-body)}
+.figure{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:12px}
+canvas.figure{touch-action:none}
+input[type=range]{width:100%;height:36px;accent-color:var(--ink)}
+.readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.readout{background:var(--paper);border-radius:10px;padding:10px 14px}
+.readout span{display:block;font-size:.8rem;color:var(--muted);font-weight:600}
+.readout b{font-size:1.3rem;font-variant-numeric:tabular-nums}
+.calc{font-size:1.1rem;font-variant-numeric:tabular-nums;background:var(--paper);border-radius:10px;padding:10px 14px}
+
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:middle}
+th{font-size:.85rem;color:var(--muted)}
+.table-wrap{overflow-x:auto}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:middle;margin-right:6px}
+td .num input{width:8em;font-size:1rem;padding:6px 8px}
+td .btn{min-height:40px;padding:6px 12px}
+.tf{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.tf .seg button{min-width:120px}
+
+.blanks p{font-size:1.15rem;line-height:2.4}
+.blank{display:inline-block;min-width:7em;border:none;border-bottom:3px solid var(--ink);background:#FFF8E6;border-radius:6px 6px 0 0;padding:2px 10px;cursor:pointer;font-weight:700;color:var(--neg)}
+.blank.active{background:var(--acc);color:var(--ink)}
+.blank.right{border-bottom-color:var(--ok);color:var(--ok);background:#E7F5EC}
+.blank.wrong{border-bottom-color:var(--bad);color:var(--bad);background:#FBEAE8}
+.bank{display:flex;flex-wrap:wrap;gap:8px}
+.bank button{border:2px solid var(--ink);background:var(--card);border-radius:999px;padding:8px 16px;cursor:pointer;font-weight:600;min-height:44px}
+.bank button:hover{background:var(--acc)}
+
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:10px 20px;gap:10px}
+.foot .pos{font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted)}
+
+.guide{position:fixed;inset:0;background:rgba(23,42,48,.55);display:flex;justify-content:flex-end;z-index:10}
+.guide[hidden]{display:none}
+.guide .panel{background:var(--card);width:min(560px,100%);height:100%;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:14px}
+.guide ul{margin:0;padding-left:1.2em;display:grid;gap:6px}
+.guide a{color:var(--neg)}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:600px){html{font-size:calc(16px * var(--scale))}h2{font-size:1.4rem}.formula{font-size:1.3rem}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#fff"/><circle cx="22" cy="22" r="16" fill="none" stroke="#D2DADC" stroke-width="1.5"/><circle cx="22" cy="22" r="11" fill="none" stroke="#D2DADC" stroke-width="1.5"/><circle cx="22" cy="22" r="7" fill="#D2452F"/><path d="M18.5 22h7M22 18.5v7" stroke="#fff" stroke-width="2.2"/></svg>
+    <div>
+      <h1>Δυναμικό και δυναμική ενέργεια</h1>
+      <small>Φυσική Β΄ Λυκείου Γενικής Παιδείας · Διαδραστικό φύλλο εργασίας · Βιβλίο §1.3–1.4</small>
+    </div>
+  </div>
+  <div class="tools">
+    <button class="tbtn" id="fontDown" aria-label="Μικρότερα γράμματα">Α−</button>
+    <button class="tbtn" id="fontUp" aria-label="Μεγαλύτερα γράμματα">Α+</button>
+    <button class="tbtn" id="openGuide">Οδηγός καθηγητή</button>
+  </div>
+</header>
+<div class="band"></div>
+
+<nav class="steps" id="steps" aria-label="Δραστηριότητες"></nav>
+
+<main id="main">
+
+<!-- 1 -->
+<section class="sheet" data-label="Πρόβλεψη">
+  <div>
+    <div class="kicker">Δραστηριότητα 1 · Αφόρμηση</div>
+    <h2>Από πού ήρθε η ενέργεια;</h2>
+  </div>
+  <p class="lead">Δύο μικρές σφαίρες έχουν <b>ομώνυμα</b> φορτία. Τις κρατάμε ακίνητες, πολύ κοντά τη μία στην άλλη, και μετά τις αφήνουμε ελεύθερες. Οι σφαίρες απομακρύνονται όλο και πιο γρήγορα, δηλαδή αποκτούν <b>κινητική ενέργεια</b>.</p>
+  <svg class="figure" viewBox="0 0 800 170" role="img" aria-label="Δύο θετικά φορτία που απωθούνται και απομακρύνονται">
+    <g opacity=".35"><circle cx="370" cy="85" r="22" fill="#D2452F"/><circle cx="430" cy="85" r="22" fill="#D2452F"/></g>
+    <text x="400" y="150" text-anchor="middle" font-size="15" fill="#56656B">αρχικά: ακίνητες και κοντά</text>
+    <circle cx="170" cy="85" r="22" fill="#D2452F"/><path d="M161 85h18M170 76v18" stroke="#fff" stroke-width="3"/>
+    <circle cx="630" cy="85" r="22" fill="#D2452F"/><path d="M621 85h18M630 76v18" stroke="#fff" stroke-width="3"/>
+    <line x1="140" y1="85" x2="72" y2="85" stroke="#B47A00" stroke-width="6" stroke-linecap="round"/><polygon points="56,85 74,75 74,95" fill="#B47A00"/>
+    <line x1="660" y1="85" x2="728" y2="85" stroke="#B47A00" stroke-width="6" stroke-linecap="round"/><polygon points="744,85 726,75 726,95" fill="#B47A00"/>
+    <text x="100" y="62" text-anchor="middle" font-size="16" font-weight="700" fill="#B47A00">υ</text>
+    <text x="700" y="62" text-anchor="middle" font-size="16" font-weight="700" fill="#B47A00">υ</text>
+  </svg>
+  <div class="card">
+    <p class="q"><span class="qnum">1</span>Κάνε την πρόβλεψή σου: η κινητική ενέργεια των σφαιρών προήλθε…</p>
+    <p class="note">Ψηφοφορία τάξης: πατήστε μία φορά σε μια επιλογή για κάθε χέρι που σηκώνεται. Δεν υπάρχει σωστό ή λάθος ακόμα· θα επιστρέψουμε εδώ στο τέλος.</p>
+    <div class="opts" id="votes"></div>
+    <div class="row"><button class="btn ghost" id="voteReset">Μηδενισμός ψήφων</button></div>
+  </div>
+  <div class="notebook">
+    <h3>Στο τετράδιο</h3>
+    <p>Γράψε την πρόβλεψή σου (Α, Β, Γ ή Δ) και μία πρόταση που εξηγεί γιατί την επέλεξες.</p>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="sheet" data-label="Δυναμική ενέργεια" hidden>
+  <div>
+    <div class="kicker">Δραστηριότητα 2 · Ηλεκτρική δυναμική ενέργεια</div>
+    <h2>Από το βουνό στα φορτία</h2>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Βαρυτική δυναμική ενέργεια</h3>
+      <p>Ένα σώμα στην κορυφή ενός βουνού έχει μεγαλύτερη δυναμική ενέργεια από ένα ίδιο σώμα στην πεδιάδα. Η ενέργεια αυτή οφείλεται στη <b>θέση</b> του σώματος μέσα στο <b>πεδίο βαρύτητας</b>. Αν το αφήσουμε, το βάρος παράγει έργο και η δυναμική ενέργεια γίνεται κινητική.</p>
+    </div>
+    <div class="card">
+      <h3>Ηλεκτρική δυναμική ενέργεια</h3>
+      <p>Με τον ίδιο τρόπο, ένα φορτίο έχει δυναμική ενέργεια εξαιτίας της <b>θέσης</b> του σε σχέση με άλλα φορτία, δηλαδή μέσα σε ένα <b>ηλεκτρικό πεδίο</b>. Η ενέργεια αυτή ανήκει στο <b>σύστημα</b> των φορτίων.</p>
+    </div>
+  </div>
+
+  <div class="card theory">
+    <h3>Ηλεκτρική δυναμική ενέργεια δύο σημειακών φορτίων</h3>
+    <p class="formula">U = k · q₁ · q₂ / r</p>
+    <p>k = 9·10⁹ N·m²/C², r η απόσταση των φορτίων. Μονάδα στο S.I.: <b>1 J</b>. Τα φορτία μπαίνουν <b>με το πρόσημό τους</b>. Όταν τα φορτία είναι πολύ μακριά (r → ∞), U = 0.</p>
+  </div>
+
+  <div class="card">
+    <h3>Πειραματίσου: δύο φορτία</h3>
+    <p>Το Q είναι ακλόνητο. Διάλεξε πρόσημα και άλλαξε την απόσταση r.</p>
+    <div class="row"><span class="unit">Q =</span><div class="seg" id="s2Q"><button data-s="1" aria-pressed="true">+2 μC</button><button data-s="-1" aria-pressed="false">−2 μC</button></div>
+      <span class="unit" style="margin-left:12px">q =</span><div class="seg" id="s2q"><button data-s="1" aria-pressed="true">+1 μC</button><button data-s="-1" aria-pressed="false">−1 μC</button></div></div>
+    <label for="uR" class="unit">Απόσταση r: <b id="uRout" style="color:var(--ink)"></b></label>
+    <input type="range" id="uR" min="0.1" max="1" step="0.05" value="0.3">
+    <svg class="figure" viewBox="0 0 800 200" id="uSim" role="img" aria-label="Δύο φορτία και η δύναμη ανάμεσά τους"></svg>
+    <p class="calc" id="uCalc"></p>
+    <h3>Η δυναμική ενέργεια σε συνάρτηση με την απόσταση</h3>
+    <svg class="figure" viewBox="0 0 800 300" id="uGraph" role="img" aria-label="Γράφημα U–r"></svg>
+    <p class="note">Η συνεχής γραμμή είναι η τρέχουσα περίπτωση· η διακεκομμένη αντιστοιχεί στα αντίθετα πρόσημα.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card mcq" data-correct="a">
+      <p class="q"><span class="qnum">1</span>Δύο <b>ομώνυμα</b> φορτία απομακρύνονται. Η δυναμική ενέργεια του συστήματος…</p>
+      <div class="opts">
+        <button class="opt" data-v="a">μειώνεται (πλησιάζει το μηδέν από θετικές τιμές)</button>
+        <button class="opt" data-v="b">αυξάνεται</button>
+        <button class="opt" data-v="c">μένει ίδια</button>
+      </div>
+      <p class="fb"></p>
+      <p class="explain" hidden>Με q₁·q₂ &gt; 0 η U είναι θετική και μικραίνει όσο μεγαλώνει το r. Γι' αυτό τα ομώνυμα φορτία «θέλουν» να απομακρυνθούν: έτσι μειώνεται η δυναμική τους ενέργεια, όπως μια πέτρα που κυλάει προς τα κάτω.</p>
+    </div>
+    <div class="card mcq" data-correct="b">
+      <p class="q"><span class="qnum">2</span>Δύο <b>ετερώνυμα</b> φορτία απομακρύνονται. Η δυναμική ενέργεια του συστήματος…</p>
+      <div class="opts">
+        <button class="opt" data-v="a">μειώνεται</button>
+        <button class="opt" data-v="b">αυξάνεται (πλησιάζει το μηδέν από αρνητικές τιμές)</button>
+        <button class="opt" data-v="c">μένει ίδια</button>
+      </div>
+      <p class="fb"></p>
+      <p class="explain" hidden>Με q₁·q₂ &lt; 0 η U είναι αρνητική. Από −0,18 J σε −0,06 J είναι <b>αύξηση</b>. Για να απομακρύνουμε δύο φορτία που έλκονται πρέπει να προσφέρουμε ενέργεια, όπως όταν σηκώνουμε ένα σώμα ψηλότερα.</p>
+    </div>
+  </div>
+  <div class="notebook">
+    <h3>Στο τετράδιο</h3>
+    <p>Γράψε τον τύπο της ηλεκτρικής δυναμικής ενέργειας και συμπλήρωσε: ομώνυμα φορτία → U ……, ετερώνυμα φορτία → U ……, πολύ μακριά → U = …… .</p>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="sheet" id="sh3" data-label="Έργο" hidden>
+  <div>
+    <div class="kicker">Δραστηριότητα 3 · Το έργο της ηλεκτρικής δύναμης</div>
+    <h2>Τρεις δρόμοι από το Α στο Β</h2>
+  </div>
+  <p class="lead">Το ακλόνητο φορτίο <b class="pos">Q = +2 μC</b> απωθεί το μικρό φορτίο <b class="pos">q = +1 μC</b>. Μετακινούμε το q από το σημείο Α (r<sub>Α</sub> = 0,1 m) στο σημείο Β (r<sub>Β</sub> = 0,3 m) από τρεις διαφορετικούς δρόμους. Το πρόγραμμα υπολογίζει το έργο της ηλεκτρικής δύναμης βήμα βήμα.</p>
+  <div class="card">
+    <p class="q"><span class="qnum">1</span>Πρόβλεψη: ποιος δρόμος θα δώσει το μεγαλύτερο έργο; Σκεφτείτε το και μετά δοκιμάστε.</p>
+    <div class="seg" id="pathSel"></div>
+    <svg class="figure" viewBox="0 0 800 300" id="pathSvg" role="img" aria-label="Τρεις διαδρομές από το Α στο Β γύρω από το φορτίο Q"></svg>
+    <div class="row"><button class="btn hz" id="pathRun">▶ Μετακίνηση</button></div>
+    <div class="readouts">
+      <div class="readout"><span>Απόσταση από το Q</span><b id="roR">0,100 m</b></div>
+      <div class="readout"><span>Έργο μέχρι τώρα W</span><b id="roW" class="en">0,000 J</b></div>
+      <div class="readout"><span>U<sub>Α</sub> − U (τώρα)</span><b id="roDU">0,000 J</b></div>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Δρόμος</th><th>Μήκος διαδρομής</th><th>Έργο W<sub>Α→Β</sub></th></tr></thead>
+      <tbody id="pathTable"></tbody>
+    </table></div>
+  </div>
+
+  <div class="card theory">
+    <h3>Το συμπέρασμα</h3>
+    <p>Το έργο της ηλεκτρικής δύναμης <b>δεν εξαρτάται από τη διαδρομή</b>, μόνο από την αρχική και την τελική θέση (όπως και το έργο του βάρους). Ισούται με την <b>ελάττωση</b> της δυναμικής ενέργειας:</p>
+    <p class="formula">W<sub>Α→Β</sub> = U<sub>Α</sub> − U<sub>Β</sub></p>
+    <p>Αν W &gt; 0, η ηλεκτρική δύναμη «βοηθά» την κίνηση και η δυναμική ενέργεια μετατρέπεται σε κινητική.</p>
+  </div>
+
+  <div class="card">
+    <p class="q"><span class="qnum">2</span>Επιβεβαίωσε με τον τύπο (k = 9·10⁹ N·m²/C²).</p>
+    <div class="num" data-ans="0.18"><label>α) U<sub>Α</sub> =</label><input inputmode="decimal" autocomplete="off" aria-label="Δυναμική ενέργεια στο Α"><span class="unit">J</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <div class="num" data-ans="0.06"><label>β) U<sub>Β</sub> =</label><input inputmode="decimal" autocomplete="off" aria-label="Δυναμική ενέργεια στο Β"><span class="unit">J</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <div class="num" data-ans="0.12"><label>γ) W<sub>Α→Β</sub> =</label><input inputmode="decimal" autocomplete="off" aria-label="Έργο από Α σε Β"><span class="unit">J</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <div class="num" data-ans="0.12"><label>δ) Αν το q αφεθεί ελεύθερο από ηρεμία στο Α, με πόση κινητική ενέργεια περνά από το Β; K<sub>Β</sub> =</label><input inputmode="decimal" autocomplete="off" aria-label="Κινητική ενέργεια στο Β"><span class="unit">J</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <details><summary>Λύση βήμα βήμα</summary><div class="sol"><p>U<sub>Α</sub> = 9·10⁹ · 2·10⁻⁶ · 1·10⁻⁶ / 0,1 = 0,018 / 0,1 = 0,18 J</p><p>U<sub>Β</sub> = 0,018 / 0,3 = 0,06 J</p><p>W<sub>Α→Β</sub> = U<sub>Α</sub> − U<sub>Β</sub> = 0,18 − 0,06 = 0,12 J</p><p>Θ.Μ.Κ.Ε.: K<sub>Β</sub> − 0 = W<sub>Α→Β</sub> ⇒ K<sub>Β</sub> = 0,12 J. Η δυναμική ενέργεια που χάθηκε έγινε κινητική.</p></div></details>
+  </div>
+
+  <div class="card mcq" data-correct="c">
+    <p class="q"><span class="qnum">3</span>Αν μετακινήσουμε το q από το Β πίσω στο Α, το έργο της ηλεκτρικής δύναμης είναι…</p>
+    <div class="opts">
+      <button class="opt" data-v="a">+0,12 J</button>
+      <button class="opt" data-v="b">0, γιατί το φορτίο γύρισε στο ίδιο σημείο</button>
+      <button class="opt" data-v="c">−0,12 J</button>
+    </div>
+    <p class="fb"></p>
+    <p class="explain" hidden>W<sub>Β→Α</sub> = U<sub>Β</sub> − U<sub>Α</sub> = 0,06 − 0,18 = −0,12 J. Το φορτίο πλησιάζει το Q ενώ απωθείται, οπότε κάποιος πρέπει να το σπρώξει. Στη συνολική διαδρομή Α→Β→Α το έργο είναι μηδέν (κλειστή διαδρομή).</p>
+  </div>
+  <div class="notebook">
+    <h3>Στο τετράδιο</h3>
+    <p>Αντέγραψε τη σχέση W<sub>Α→Β</sub> = U<sub>Α</sub> − U<sub>Β</sub> και τον πίνακα με τους τρεις δρόμους. Γράψε με μία πρόταση τι παρατηρείς.</p>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="sheet" id="sh4" data-label="Δυναμικό" hidden>
+  <div>
+    <div class="kicker">Δραστηριότητα 4 · Το δυναμικό</div>
+    <h2>Ο χάρτης του δυναμικού</h2>
+  </div>
+  <div class="card theory">
+    <h3>Ορισμός</h3>
+    <p>Δυναμικό σε ένα σημείο Α ενός ηλεκτρικού πεδίου είναι το πηλίκο της δυναμικής ενέργειας ενός φορτίου q στο Α προς το φορτίο q:</p>
+    <p class="formula">V<sub>Α</sub> = U<sub>Α</sub> / q &nbsp;&nbsp;⇔&nbsp;&nbsp; U<sub>Α</sub> = q · V<sub>Α</sub></p>
+    <p>Το δυναμικό δείχνει πόση δυναμική ενέργεια αντιστοιχεί σε <b>κάθε 1 C</b> φορτίου σε αυτό το σημείο. Είναι <b>μονόμετρο</b> μέγεθος. Μονάδα: <b>1 V (Volt) = 1 J/C</b>.</p>
+    <p>Δυναμικό σημειακού φορτίου Q σε απόσταση r: <b style="font-family:'Cambria Math','Times New Roman',serif;font-size:1.2rem">V = k · Q / r</b>. Με πολλά φορτία, τα δυναμικά <b>προστίθενται αλγεβρικά</b> (με τα πρόσημά τους).</p>
+  </div>
+
+  <div class="card">
+    <p class="q"><span class="qnum">1</span>Αν σε ένα σημείο V = +10 V, πόση δυναμική ενέργεια έχει εκεί ένα φορτίο…</p>
+    <div class="grid2">
+      <div class="num" data-ans="10"><label>q = +1 C: U =</label><input inputmode="decimal" autocomplete="off" aria-label="Ενέργεια φορτίου +1 C"><span class="unit">J</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+      <div class="num" data-ans="-10"><label>q = −1 C: U =</label><input inputmode="decimal" autocomplete="off" aria-label="Ενέργεια φορτίου −1 C"><span class="unit">J</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Πειραματίσου: ο χάρτης δυναμικού</h3>
+    <p>Κόκκινο = θετικό δυναμικό, μπλε = αρνητικό, λευκό = κοντά στο μηδέν. Οι γραμμές ενώνουν σημεία με ίδιο δυναμικό (ανά 20 kV), όπως οι ισοϋψείς σε έναν χάρτη. Λέγονται <b>ισοδυναμικές</b>. <b>Σύρε ή πάτα</b> πάνω στον χάρτη για να μετακινήσεις τον ανιχνευτή. Η απόσταση των φορτίων είναι 0,3 m και |Q| = 2 μC.</p>
+    <div class="seg" id="hmCfg">
+      <button data-c="p" aria-pressed="false">+Q</button>
+      <button data-c="n" aria-pressed="false">−Q</button>
+      <button data-c="d" aria-pressed="true">+Q και −Q</button>
+      <button data-c="pp" aria-pressed="false">+Q και +Q</button>
+    </div>
+    <canvas id="hm" class="figure" width="1800" height="900" aria-label="Χρωματικός χάρτης δυναμικού με ισοδυναμικές γραμμές"></canvas>
+    <div class="row"><span class="unit">Φορτίο στον ανιχνευτή:</span><div class="seg" id="hmQ"><button data-s="1" aria-pressed="true">q = +1 μC</button><button data-s="-1" aria-pressed="false">q = −1 μC</button></div>
+      <button class="btn ghost" id="hmMid">Ανιχνευτής στο μέσο Μ</button></div>
+    <div class="readouts">
+      <div class="readout"><span>Δυναμικό στον ανιχνευτή V</span><b id="hmV"></b></div>
+      <div class="readout"><span>Δυναμική ενέργεια U = q·V</span><b id="hmU" class="en"></b></div>
+    </div>
+    <p class="calc" id="hmCalc"></p>
+  </div>
+
+  <div class="grid2">
+    <div class="card mcq" data-correct="b">
+      <p class="q"><span class="qnum">2</span>Με <b>+Q και −Q</b>: στο μέσο Μ της απόστασής τους το δυναμικό είναι…</p>
+      <div class="opts">
+        <button class="opt" data-v="a">θετικό</button>
+        <button class="opt" data-v="b">μηδέν</button>
+        <button class="opt" data-v="c">αρνητικό</button>
+      </div>
+      <p class="fb"></p>
+      <p class="explain" hidden>V<sub>Μ</sub> = kQ/r + k(−Q)/r = 0. Προσοχή: η ένταση στο Μ <b>δεν</b> είναι μηδέν· ένα φορτίο εκεί δέχεται δύναμη. Τα δυναμικά προστίθενται αλγεβρικά, ενώ οι εντάσεις διανυσματικά.</p>
+    </div>
+    <div class="card mcq" data-correct="a">
+      <p class="q"><span class="qnum">3</span>Ένα φορτίο μετακινείται πάνω σε μια ισοδυναμική γραμμή. Το έργο της ηλεκτρικής δύναμης είναι…</p>
+      <div class="opts">
+        <button class="opt" data-v="a">μηδέν</button>
+        <button class="opt" data-v="b">θετικό</button>
+        <button class="opt" data-v="c">εξαρτάται από το μήκος της διαδρομής</button>
+      </div>
+      <p class="fb"></p>
+      <p class="explain" hidden>Σε όλα τα σημεία της γραμμής το δυναμικό είναι ίδιο, άρα και η δυναμική ενέργεια U = q·V. Αφού U<sub>Α</sub> = U<sub>Β</sub>, το έργο W = U<sub>Α</sub> − U<sub>Β</sub> = 0. Στον χάρτη με ένα φορτίο οι ισοδυναμικές είναι κύκλοι, όπως οι κύκλοι της Δραστηριότητας 3.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="q"><span class="qnum">4</span>Σημειακό φορτίο Q = +3 μC. Το σημείο Α απέχει 0,3 m από το Q.</p>
+    <div class="num" data-ans="90000"><label>α) V<sub>Α</sub> =</label><input inputmode="decimal" autocomplete="off" aria-label="Δυναμικό στο Α"><span class="unit">V</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <div class="num" data-ans="-0.18"><label>β) Δυναμική ενέργεια φορτίου q = −2 μC στο Α: U =</label><input inputmode="decimal" autocomplete="off" aria-label="Δυναμική ενέργεια στο Α"><span class="unit">J</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <details><summary>Λύση βήμα βήμα</summary><div class="sol"><p>V<sub>Α</sub> = kQ/r = 9·10⁹ · 3·10⁻⁶ / 0,3 = 27 000 / 0,3 = 90 000 V</p><p>U = q·V<sub>Α</sub> = (−2·10⁻⁶) · 90 000 = −0,18 J. (Ίδιο αποτέλεσμα με U = kQq/r.)</p></div></details>
+  </div>
+  <div class="notebook">
+    <h3>Στο τετράδιο</h3>
+    <p>Γράψε τον ορισμό του δυναμικού, τη μονάδα του και τον τύπο V = kQ/r. Σχεδίασε ένα φορτίο +Q με τρεις ισοδυναμικούς κύκλους γύρω του.</p>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="sheet" data-label="Διαφορά δυναμικού" hidden>
+  <div>
+    <div class="kicker">Δραστηριότητα 5 · Διαφορά δυναμικού</div>
+    <h2>Ταξίδι ανάμεσα σε τέσσερα σημεία</h2>
+  </div>
+  <div class="card theory">
+    <h3>Διαφορά δυναμικού (τάση)</h3>
+    <p>Διαφορά δυναμικού ανάμεσα σε δύο σημεία Α και Β είναι το πηλίκο του έργου της ηλεκτρικής δύναμης για τη μετακίνηση ενός φορτίου q από το Α στο Β προς το φορτίο q:</p>
+    <p class="formula">V<sub>Α</sub> − V<sub>Β</sub> = W<sub>Α→Β</sub> / q &nbsp;&nbsp;⇔&nbsp;&nbsp; W<sub>Α→Β</sub> = q · (V<sub>Α</sub> − V<sub>Β</sub>)</p>
+    <p>Μονάδα: 1 V. Το έργο δεν εξαρτάται από τη διαδρομή, μόνο από τα δυναμικά της αρχής και του τέλους.</p>
+  </div>
+
+  <div class="card">
+    <h3>Πειραματίσου: ο χάρτης με τα τέσσερα σημεία</h3>
+    <p>Διάλεξε φορτίο, αφετηρία και προορισμό. Υπολόγισε το έργο της ηλεκτρικής δύναμης στο τετράδιο και γράψε το αποτέλεσμα.</p>
+    <p class="note">Συμβουλή: με q σε μC και V σε kV, το γινόμενο q·ΔV βγαίνει κατευθείαν σε mJ (1 mJ = 10⁻³ J).</p>
+    <div class="row"><span class="unit">Φορτίο:</span><div class="seg" id="s5q"><button data-s="3" aria-pressed="true">q = +3 μC</button><button data-s="-3" aria-pressed="false">q = −3 μC</button></div></div>
+    <div class="row"><span class="unit">Από:</span><div class="seg" id="s5from"></div></div>
+    <div class="row"><span class="unit">Προς:</span><div class="seg" id="s5to"></div></div>
+    <svg class="figure" viewBox="0 0 800 300" id="stSvg" role="img" aria-label="Τέσσερα σημεία με διαφορετικά δυναμικά"></svg>
+    <div class="row"><button class="btn hz" id="s5run">▶ Μετακίνηση</button></div>
+    <p class="q" id="s5task"></p>
+    <div class="num" id="s5num"><label id="s5lab">W =</label><input inputmode="decimal" autocomplete="off" aria-label="Έργο σε mJ"><span class="unit">mJ</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <p class="explain" id="s5ex" hidden></p>
+  </div>
+
+  <div class="card mcq" data-correct="a">
+    <p class="q"><span class="qnum">1</span>Ένα <b>ηλεκτρόνιο</b> αφήνεται ελεύθερο κοντά στη γραμμή που ενώνει τα Α (+12 kV) και Δ (−6 kV). Προς τα πού θα κινηθεί;</p>
+    <div class="opts">
+      <button class="opt" data-v="a">Προς το Α, δηλαδή προς μεγαλύτερο δυναμικό.</button>
+      <button class="opt" data-v="b">Προς το Δ, δηλαδή προς μικρότερο δυναμικό.</button>
+      <button class="opt" data-v="c">Θα μείνει ακίνητο.</button>
+    </div>
+    <p class="fb"></p>
+    <p class="explain" hidden>Ένα φορτίο κινείται μόνο του προς την κατεύθυνση όπου μειώνεται η δυναμική του ενέργεια U = q·V. Για q &lt; 0, η U μειώνεται όταν το V <b>αυξάνεται</b>. Τα θετικά φορτία «κατηφορίζουν» προς μικρότερο δυναμικό, τα αρνητικά «ανηφορίζουν».</p>
+  </div>
+
+  <div class="card">
+    <h3>Τα βολτ γύρω μας</h3>
+    <p>Η τάση μιας πηγής δείχνει πόση ενέργεια παίρνει κάθε 1 C φορτίου που περνά. Υπολόγισε την ενέργεια E = q · V.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Πηγή</th><th>Τάση V</th><th>Φορτίο q</th><th>Ενέργεια (J)</th></tr></thead>
+      <tbody>
+        <tr><td>Μπαταρία ΑΑ</td><td>1,5 V</td><td>2 C</td><td><div class="num" data-ans="3"><input inputmode="decimal" autocomplete="off" aria-label="Ενέργεια μπαταρίας ΑΑ"><button class="btn">✓</button><span class="fb"></span></div></td></tr>
+        <tr><td>Μπαταρία κινητού</td><td>3,7 V</td><td>10 C</td><td><div class="num" data-ans="37"><input inputmode="decimal" autocomplete="off" aria-label="Ενέργεια μπαταρίας κινητού"><button class="btn">✓</button><span class="fb"></span></div></td></tr>
+        <tr><td>Πρίζα σπιτιού</td><td>230 V</td><td>0,5 C</td><td><div class="num" data-ans="115"><input inputmode="decimal" autocomplete="off" aria-label="Ενέργεια πρίζας"><button class="btn">✓</button><span class="fb"></span></div></td></tr>
+        <tr><td>Κεραυνός</td><td>≈ 10⁸ V</td><td>≈ 20 C</td><td><div class="num" data-ans="2000000000"><input inputmode="decimal" autocomplete="off" aria-label="Ενέργεια κεραυνού"><button class="btn">✓</button><span class="fb"></span></div></td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Οι τιμές του κεραυνού είναι ενδεικτικές της τάξης μεγέθους. Μεγάλους αριθμούς γράψε ολόκληρους ή με e (π.χ. 2e9 για 2·10⁹).</p>
+  </div>
+  <div class="notebook">
+    <h3>Στο τετράδιο</h3>
+    <p>Γράψε τη σχέση W<sub>Α→Β</sub> = q·(V<sub>Α</sub> − V<sub>Β</sub>) και λύσε δύο διαδρομές του χάρτη: μία με θετικό και μία με αρνητικό έργο. Εξήγησε τι σημαίνει το πρόσημο.</p>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="sheet" data-label="Ασκήσεις" hidden>
+  <div>
+    <div class="kicker">Δραστηριότητα 6 · Εφαρμογές</div>
+    <h2>Ασκήσεις με αυτόματο έλεγχο</h2>
+  </div>
+  <p class="lead">Λύσε στο τετράδιο και γράψε το αποτέλεσμα για έλεγχο. Χρησιμοποίησε κόμμα ή τελεία για τους δεκαδικούς. Παντού k = 9·10⁹ N·m²/C².</p>
+
+  <div class="card">
+    <h3>Άσκηση 1 · Δύο ετερώνυμα φορτία</h3>
+    <p>Δύο σημειακά φορτία q₁ = +4 μC και q₂ = −5 μC απέχουν r = 0,2 m. Απομακρύνουμε το q₂ ώστε η απόστασή τους να γίνει 0,6 m.</p>
+    <div class="num" data-ans="-0.9"><label>α) Αρχική δυναμική ενέργεια U<sub>αρχ</sub> =</label><input inputmode="decimal" autocomplete="off" aria-label="Άσκηση 1α"><span class="unit">J</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <div class="num" data-ans="-0.3"><label>β) Τελική δυναμική ενέργεια U<sub>τελ</sub> =</label><input inputmode="decimal" autocomplete="off" aria-label="Άσκηση 1β"><span class="unit">J</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <div class="num" data-ans="-0.6"><label>γ) Έργο της ηλεκτρικής δύναμης W =</label><input inputmode="decimal" autocomplete="off" aria-label="Άσκηση 1γ"><span class="unit">J</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <details><summary>Λύση βήμα βήμα</summary><div class="sol"><p>U<sub>αρχ</sub> = 9·10⁹ · (4·10⁻⁶) · (−5·10⁻⁶) / 0,2 = −0,18 / 0,2 = −0,9 J</p><p>U<sub>τελ</sub> = −0,18 / 0,6 = −0,3 J</p><p>W = U<sub>αρχ</sub> − U<sub>τελ</sub> = −0,9 − (−0,3) = −0,6 J. Το έργο είναι αρνητικό: η έλξη αντιστέκεται στην απομάκρυνση, άρα εμείς πρέπει να προσφέρουμε 0,6 J.</p></div></details>
+  </div>
+
+  <div class="card">
+    <h3>Άσκηση 2 · Δυναμικό σημειακού φορτίου</h3>
+    <p>Σημειακό φορτίο Q = +6 μC. Το σημείο Α απέχει 0,3 m και το σημείο Β 0,9 m από το Q.</p>
+    <div class="num" data-ans="180000"><label>α) V<sub>Α</sub> =</label><input inputmode="decimal" autocomplete="off" aria-label="Άσκηση 2α"><span class="unit">V</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <div class="num" data-ans="60000"><label>β) V<sub>Β</sub> =</label><input inputmode="decimal" autocomplete="off" aria-label="Άσκηση 2β"><span class="unit">V</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <div class="num" data-ans="120000"><label>γ) V<sub>Α</sub> − V<sub>Β</sub> =</label><input inputmode="decimal" autocomplete="off" aria-label="Άσκηση 2γ"><span class="unit">V</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <div class="num" data-ans="0.12"><label>δ) Έργο για μετακίνηση φορτίου q = +1 μC από το Α στο Β: W =</label><input inputmode="decimal" autocomplete="off" aria-label="Άσκηση 2δ"><span class="unit">J</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <details><summary>Λύση βήμα βήμα</summary><div class="sol"><p>V<sub>Α</sub> = 9·10⁹ · 6·10⁻⁶ / 0,3 = 54 000 / 0,3 = 180 000 V, &nbsp; V<sub>Β</sub> = 54 000 / 0,9 = 60 000 V</p><p>V<sub>Α</sub> − V<sub>Β</sub> = 120 000 V</p><p>W = q·(V<sub>Α</sub> − V<sub>Β</sub>) = 10⁻⁶ · 120 000 = 0,12 J</p></div></details>
+  </div>
+
+  <div class="card">
+    <h3>Άσκηση 3 · Ίδιο σημείο, αντίθετα φορτία</h3>
+    <p>Σε ένα σημείο Α ενός ηλεκτρικού πεδίου το δυναμικό είναι V<sub>Α</sub> = +2000 V.</p>
+    <div class="num" data-ans="0.01"><label>α) Δυναμική ενέργεια φορτίου q = +5 μC στο Α: U =</label><input inputmode="decimal" autocomplete="off" aria-label="Άσκηση 3α"><span class="unit">J</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <div class="num" data-ans="-0.01"><label>β) Δυναμική ενέργεια φορτίου q = −5 μC στο Α: U =</label><input inputmode="decimal" autocomplete="off" aria-label="Άσκηση 3β"><span class="unit">J</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <div class="num" data-ans="-0.01"><label>γ) Το q = +5 μC έρχεται από πολύ μακριά (όπου V = 0) στο Α. Έργο της ηλεκτρικής δύναμης W<sub>∞→Α</sub> =</label><input inputmode="decimal" autocomplete="off" aria-label="Άσκηση 3γ"><span class="unit">J</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <details><summary>Λύση βήμα βήμα</summary><div class="sol"><p>U = q·V<sub>Α</sub> = 5·10⁻⁶ · 2000 = 0,01 J &nbsp; και &nbsp; U = (−5·10⁻⁶) · 2000 = −0,01 J</p><p>W<sub>∞→Α</sub> = q·(V<sub>∞</sub> − V<sub>Α</sub>) = 5·10⁻⁶ · (0 − 2000) = −0,01 J. Για να φέρουμε το θετικό φορτίο στο Α πρέπει να του προσφέρουμε 0,01 J, που αποθηκεύονται ως δυναμική ενέργεια.</p></div></details>
+  </div>
+
+  <div class="card">
+    <h3>Άσκηση 4 · Το σωματίδιο που επιταχύνεται</h3>
+    <p>Ένα σωματίδιο με φορτίο q = +4 μC και μάζα m = 2·10⁻⁵ kg αφήνεται από ηρεμία στο σημείο Α (V<sub>Α</sub> = 1500 V) και φτάνει στο σημείο Β (V<sub>Β</sub> = 500 V). Ασκείται μόνο η ηλεκτρική δύναμη.</p>
+    <div class="num" data-ans="4"><label>α) Έργο της ηλεκτρικής δύναμης W<sub>Α→Β</sub> =</label><input inputmode="decimal" autocomplete="off" aria-label="Άσκηση 4α"><span class="unit">mJ</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <div class="num" data-ans="20"><label>β) Ταχύτητα στο Β: υ<sub>Β</sub> =</label><input inputmode="decimal" autocomplete="off" aria-label="Άσκηση 4β"><span class="unit">m/s</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <details><summary>Λύση βήμα βήμα</summary><div class="sol"><p>W<sub>Α→Β</sub> = q·(V<sub>Α</sub> − V<sub>Β</sub>) = 4·10⁻⁶ · 1000 = 4·10⁻³ J = 4 mJ</p><p>Θ.Μ.Κ.Ε.: ½·m·υ<sub>Β</sub>² − 0 = W ⇒ υ<sub>Β</sub>² = 2·4·10⁻³ / 2·10⁻⁵ = 400 ⇒ υ<sub>Β</sub> = 20 m/s</p></div></details>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="sheet" id="sh7" data-label="Εξάσκηση" hidden>
+  <div>
+    <div class="kicker">Δραστηριότητα 7 · Εξάσκηση</div>
+    <h2>Ερωτήσεις και ασκήσεις</h2>
+  </div>
+  <p class="lead">Αντιπροσωπευτικές ασκήσεις για όλη την ενότητα. Όσες έχουν ★ είναι πιο απαιτητικές.</p>
+
+  <div class="card">
+    <h3>Άσκηση 1 · Σωστό ή Λάθος;</h3>
+    <div class="tf" data-ans="Λ"><p><b>Α.</b> Το δυναμικό είναι διανυσματικό μέγεθος.</p><div class="seg"><button data-v="Σ">Σωστό</button><button data-v="Λ">Λάθος</button></div><p class="fb"></p><p class="explain" hidden>Είναι μονόμετρο: έχει μόνο τιμή (με πρόσημο), όχι κατεύθυνση. Γι' αυτό τα δυναμικά πολλών φορτίων προστίθενται αλγεβρικά.</p></div>
+    <div class="tf" data-ans="Λ"><p><b>Β.</b> Αν σε ένα σημείο το δυναμικό είναι μηδέν, τότε και η ένταση εκεί είναι μηδέν.</p><div class="seg"><button data-v="Σ">Σωστό</button><button data-v="Λ">Λάθος</button></div><p class="fb"></p><p class="explain" hidden>Στο μέσο ανάμεσα σε +Q και −Q το δυναμικό είναι μηδέν, αλλά η ένταση όχι (Δραστηριότητα 4).</p></div>
+    <div class="tf" data-ans="Σ"><p><b>Γ.</b> Η ηλεκτρική δυναμική ενέργεια δύο ετερώνυμων σημειακών φορτίων είναι αρνητική.</p><div class="seg"><button data-v="Σ">Σωστό</button><button data-v="Λ">Λάθος</button></div><p class="fb"></p><p class="explain" hidden>U = k·q₁·q₂/r με q₁·q₂ &lt; 0, άρα U &lt; 0.</p></div>
+    <div class="tf" data-ans="Λ"><p><b>Δ.</b> Το έργο της ηλεκτρικής δύναμης από το Α στο Β εξαρτάται από τη διαδρομή που ακολουθεί το φορτίο.</p><div class="seg"><button data-v="Σ">Σωστό</button><button data-v="Λ">Λάθος</button></div><p class="fb"></p><p class="explain" hidden>Εξαρτάται μόνο από την αρχική και την τελική θέση: W<sub>Α→Β</sub> = U<sub>Α</sub> − U<sub>Β</sub> (Δραστηριότητα 3).</p></div>
+    <div class="tf" data-ans="Σ"><p><b>Ε.</b> Ένα θετικό φορτίο που αφήνεται ελεύθερο κινείται προς σημεία μικρότερου δυναμικού.</p><div class="seg"><button data-v="Σ">Σωστό</button><button data-v="Λ">Λάθος</button></div><p class="fb"></p><p class="explain" hidden>Έτσι μειώνεται η U = q·V, και η ηλεκτρική δύναμη παράγει θετικό έργο.</p></div>
+    <div class="tf" data-ans="Σ"><p><b>Στ.</b> 1 V είναι η διαφορά δυναμικού όταν για τη μετακίνηση φορτίου 1 C παράγεται έργο 1 J.</p><div class="seg"><button data-v="Σ">Σωστό</button><button data-v="Λ">Λάθος</button></div><p class="fb"></p><p class="explain" hidden>Από V<sub>Α</sub> − V<sub>Β</sub> = W/q: 1 V = 1 J / 1 C.</p></div>
+  </div>
+
+  <div class="card">
+    <h3>Άσκηση 2 · Πού μηδενίζεται το δυναμικό; ★</h3>
+    <p>Δύο σημειακά φορτία Q₁ = +4 μC και Q₂ = −2 μC βρίσκονται στις θέσεις x = 0 και x = 0,6 m.</p>
+    <svg class="figure" viewBox="0 0 760 330" id="vxSvg" role="img" aria-label="Δύο φορτία πάνω σε άξονα και η γραφική παράσταση του δυναμικού"></svg>
+    <div class="row"><button class="btn ghost" id="vxShow">Δείξε το γράφημα V–x</button></div>
+    <div class="num" data-ans="60000"><label>α) Δυναμικό στο μέσο Μ (x = 0,3 m): V<sub>Μ</sub> =</label><input inputmode="decimal" autocomplete="off" aria-label="Δυναμικό στο μέσο"><span class="unit">V</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <div class="num" data-ans="0.4"><label>β) Θέση ανάμεσα στα φορτία όπου V = 0: x =</label><input inputmode="decimal" autocomplete="off" aria-label="Θέση μηδενικού δυναμικού ανάμεσα"><span class="unit">m</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <div class="num" data-ans="1.2"><label>γ) ★ Δεύτερη θέση, δεξιά του Q₂, όπου V = 0: x =</label><input inputmode="decimal" autocomplete="off" aria-label="Θέση μηδενικού δυναμικού έξω"><span class="unit">m</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <details><summary>Λύση βήμα βήμα</summary><div class="sol"><p>V<sub>Μ</sub> = 9·10⁹·(4·10⁻⁶/0,3) + 9·10⁹·(−2·10⁻⁶/0,3) = 120 000 − 60 000 = 60 000 V</p><p>Ανάμεσα (0 &lt; x &lt; 0,6): kQ₁/x = k|Q₂|/(0,6 − x) ⇒ 4(0,6 − x) = 2x ⇒ x = 0,4 m</p><p>Δεξιά του Q₂ (x &gt; 0,6): 4/x = 2/(x − 0,6) ⇒ 4x − 2,4 = 2x ⇒ x = 1,2 m. Αριστερά του Q₁ δεν μηδενίζεται, γιατί εκεί υπερισχύει πάντα το μεγαλύτερο και πιο κοντινό Q₁.</p></div></details>
+  </div>
+
+  <div class="card">
+    <h3>Άσκηση 3 · Η ενέργεια ενός συστήματος τριών φορτίων ★</h3>
+    <p>Τρία ίσα φορτία q = +1 μC φέρνονται από πολύ μακριά στις κορυφές ισόπλευρου τριγώνου πλευράς a = 0,3 m. Η δυναμική ενέργεια του συστήματος είναι το άθροισμα των ενεργειών <b>κάθε ζεύγους</b>.</p>
+    <svg class="figure" viewBox="0 0 400 220" style="max-width:400px" role="img" aria-label="Τρία θετικά φορτία στις κορυφές ισόπλευρου τριγώνου">
+      <polygon points="200,30 90,190 310,190" fill="none" stroke="#56656B" stroke-width="2" stroke-dasharray="6 6"/>
+      <g fill="#D2452F"><circle cx="200" cy="30" r="16"/><circle cx="90" cy="190" r="16"/><circle cx="310" cy="190" r="16"/></g>
+      <g stroke="#fff" stroke-width="3"><path d="M193 30h14M200 23v14M83 190h14M90 183v14M303 190h14M310 183v14"/></g>
+      <text x="200" y="212" text-anchor="middle" font-size="15" fill="#56656B">a = 0,3 m</text>
+    </svg>
+    <div class="num" data-ans="0.09"><label>Ενέργεια που χρειάστηκε για να φτιαχτεί το σύστημα U<sub>ολ</sub> =</label><input inputmode="decimal" autocomplete="off" aria-label="Ενέργεια συστήματος τριών φορτίων"><span class="unit">J</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <details><summary>Λύση βήμα βήμα</summary><div class="sol"><p>Υπάρχουν 3 ζεύγη (12, 13, 23), όλα σε απόσταση a.</p><p>U<sub>ολ</sub> = 3 · k·q²/a = 3 · 9·10⁹ · 10⁻¹² / 0,3 = 3 · 0,03 = 0,09 J</p></div></details>
+  </div>
+
+  <div class="card">
+    <h3>Άσκηση 4 · Πίσω στην πρόβλεψη ★</h3>
+    <p>Το φορτίο Q = +2 μC είναι ακλόνητο. Ένα σφαιρίδιο με φορτίο q = +2 μC και μάζα m = 0,8 g = 8·10⁻⁴ kg κρατιέται ακίνητο σε απόσταση 0,1 m από το Q και αφήνεται ελεύθερο.</p>
+    <div class="num" data-ans="0.36"><label>α) Αρχική δυναμική ενέργεια U<sub>αρχ</sub> =</label><input inputmode="decimal" autocomplete="off" aria-label="Άσκηση 4α εξάσκησης"><span class="unit">J</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <div class="num" data-ans="0.24"><label>β) Κινητική ενέργεια όταν η απόσταση γίνει 0,3 m: K =</label><input inputmode="decimal" autocomplete="off" aria-label="Άσκηση 4β εξάσκησης"><span class="unit">J</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <div class="num" data-ans="30"><label>γ) Ταχύτητα όταν βρεθεί πολύ μακριά: υ<sub>∞</sub> =</label><input inputmode="decimal" autocomplete="off" aria-label="Άσκηση 4γ εξάσκησης"><span class="unit">m/s</span><button class="btn">Έλεγχος</button><span class="fb"></span></div>
+    <details><summary>Λύση βήμα βήμα</summary><div class="sol"><p>U<sub>αρχ</sub> = 9·10⁹ · 2·10⁻⁶ · 2·10⁻⁶ / 0,1 = 0,036 / 0,1 = 0,36 J</p><p>Στα 0,3 m: U = 0,036/0,3 = 0,12 J. Διατήρηση ενέργειας: K = 0,36 − 0,12 = 0,24 J</p><p>Πολύ μακριά U = 0, άρα K = 0,36 J: ½·8·10⁻⁴·υ² = 0,36 ⇒ υ² = 900 ⇒ υ = 30 m/s</p></div></details>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="sheet" id="summary" data-label="Σύνοψη" hidden>
+  <div>
+    <div class="kicker">Δραστηριότητα 8 · Σύνοψη</div>
+    <h2>Τι μάθαμε σήμερα</h2>
+  </div>
+  <div class="card blanks">
+    <p class="note" style="line-height:1.5">Πάτα ένα κενό και μετά τη λέξη που ταιριάζει.</p>
+    <p>1. Η ηλεκτρική δυναμική ενέργεια δύο ομώνυμων φορτίων είναι <button class="blank" data-ans="θετική">&nbsp;</button>, ενώ δύο ετερώνυμων είναι <button class="blank" data-ans="αρνητική">&nbsp;</button>.</p>
+    <p>2. Το έργο της ηλεκτρικής δύναμης από το Α στο Β ισούται με την <button class="blank" data-ans="ελάττωση">&nbsp;</button> της δυναμικής ενέργειας και δεν εξαρτάται από τη <button class="blank" data-ans="διαδρομή">&nbsp;</button>.</p>
+    <p>3. Δυναμικό σε ένα σημείο είναι το πηλίκο της <button class="blank" data-ans="δυναμικής ενέργειας">&nbsp;</button> ενός φορτίου q προς το <button class="blank" data-ans="φορτίο">&nbsp;</button> q.</p>
+    <p>4. Το δυναμικό είναι <button class="blank" data-ans="μονόμετρο">&nbsp;</button> μέγεθος και μονάδα του είναι το <button class="blank" data-ans="Volt">&nbsp;</button>.</p>
+    <p>5. Το έργο για τη μετακίνηση φορτίου q από το Α στο Β ισούται με q επί τη <button class="blank" data-ans="διαφορά δυναμικού">&nbsp;</button> V<sub>Α</sub> − V<sub>Β</sub>.</p>
+    <div class="bank" id="bank"></div>
+    <div class="row"><button class="btn" id="blankCheck">Έλεγχος</button><button class="btn ghost" id="blankReset">Καθαρισμός</button><span class="fb" id="blankFb"></span></div>
+  </div>
+
+  <div class="card">
+    <h3>Πίσω στην πρόβλεψη</h3>
+    <p>Αυτό ψήφισε η τάξη στη Δραστηριότητα 1. Τι λέτε τώρα;</p>
+    <div class="opts" id="voteSummary"></div>
+    <div class="row"><button class="btn hz" id="revealVote">Αποκάλυψη απάντησης</button></div>
+    <p class="explain" id="voteExplain" hidden>Σωστή είναι η <b>Β</b>. Όταν οι σφαίρες ήταν κοντά, το σύστημα είχε ηλεκτρική δυναμική ενέργεια U = k·q₁·q₂/r &gt; 0. Καθώς απομακρύνονται, η U μειώνεται και η ηλεκτρική δύναμη παράγει θετικό έργο W = U<sub>αρχ</sub> − U<sub>τελ</sub>, που γίνεται κινητική ενέργεια. Η ενέργεια δεν φτιάχτηκε από το τίποτα (Α), οι σφαίρες δεν σπρώχτηκαν (Γ) και ο αέρας μάλλον τις φρενάρει (Δ). Όπως δείξαμε στην Άσκηση 4 της Εξάσκησης, όταν απομακρυνθούν πολύ, όλη η αρχική U έχει γίνει κινητική.</p>
+  </div>
+  <div class="notebook">
+    <h3>Στο τετράδιο</h3>
+    <p>Αντέγραψε τις πέντε προτάσεις συμπληρωμένες. Γράψε αν άλλαξε η πρόβλεψή σου από την αρχή του μαθήματος και γιατί.</p>
+  </div>
+</section>
+</main>
+
+<div class="foot">
+  <button class="btn ghost" id="prev">← Προηγούμενη</button>
+  <span class="pos" id="pos"></span>
+  <button class="btn" id="next">Επόμενη →</button>
+</div>
+
+<div class="guide" id="guide" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="row" style="justify-content:space-between"><h2 id="guideTitle" style="font-size:1.4rem">Οδηγός καθηγητή</h2><button class="btn ghost" id="closeGuide">Κλείσιμο</button></div>
+    <h3>Πώς λειτουργεί</h3>
+    <ul>
+      <li>Ολόκληρο το φύλλο είναι ένα αρχείο HTML και λειτουργεί χωρίς internet σε οποιονδήποτε browser του διαδραστικού πίνακα.</li>
+      <li>Μία δραστηριότητα ανά οθόνη. Αλλαγή με τα κουμπιά κάτω ή με τα βέλη ← → του πληκτρολογίου.</li>
+      <li>Τα Α− / Α+ μεγαλώνουν τα γράμματα για τα πίσω θρανία.</li>
+      <li>Οι μαθητές δεν χρειάζονται εκτυπώσεις: κάθε δραστηριότητα κλείνει με το κουτί «Στο τετράδιο».</li>
+    </ul>
+    <h3>Προτεινόμενη ροή (2 διδακτικές ώρες)</h3>
+    <ul>
+      <li><b>1η ώρα (§1.3):</b> Δραστηριότητες 1–3. Στη 3 ζητήστε πρώτα πρόβλεψη για τον δρόμο με το μεγαλύτερο έργο και μετά τρέξτε και τους τρεις. Ο δρόμος 3 δείχνει ότι το έργο γίνεται προσωρινά μικρότερο όταν το φορτίο πλησιάζει το Q, αλλά καταλήγει στην ίδια τιμή.</li>
+      <li><b>2η ώρα (§1.4):</b> Δραστηριότητες 4, 5 και 8. Στον χάρτη δυναμικού ένας μαθητής σύρει τον ανιχνευτή ενώ οι υπόλοιποι προβλέπουν το πρόσημο του V.</li>
+      <li><b>Δραστηριότητες 6–7:</b> για 3η ώρα, για το σπίτι ή για επανάληψη. Όσες έχουν ★ είναι πιο απαιτητικές.</li>
+      <li>Η ψηφοφορία της Δραστηριότητας 1 κρατιέται μέχρι να κλείσει η σελίδα και εμφανίζεται ξανά στη 8.</li>
+    </ul>
+    <h3>Σημειώσεις φυσικής</h3>
+    <ul>
+      <li>Ακολουθείται ο ορισμός του βιβλίου με μηδενική δυναμική ενέργεια και μηδενικό δυναμικό στο άπειρο.</li>
+      <li>Η σχέση έντασης και διαφοράς δυναμικού στο ομογενές πεδίο (E = V/ℓ) δεν περιλαμβάνεται, γιατί ήταν εκτός ύλης στις οδηγίες του 2025-26. Ελέγξτε τις φετινές οδηγίες αν θέλετε να την προσθέσετε.</li>
+      <li>Στη Δραστηριότητα 3 το έργο υπολογίζεται αριθμητικά, με άθροιση F·Δs σε βήματα του 1 mm. Οι τρεις δρόμοι δίνουν 0,120 J με ακρίβεια τριών δεκαδικών.</li>
+      <li>Στον χάρτη δυναμικού οι ισοδυναμικές γραμμές είναι ανά 20 kV και δεν σχεδιάζονται πολύ κοντά στα φορτία, όπου το δυναμικό ξεπερνά τα 240 kV.</li>
+      <li>Συχνές παρανοήσεις: ότι V = 0 σημαίνει E = 0, ότι από −0,18 J σε −0,06 J η ενέργεια «μειώνεται», και ότι τα δυναμικά προστίθενται διανυσματικά.</li>
+    </ul>
+    <h3>Για το σπίτι (με internet)</h3>
+    <ul>
+      <li><a href="https://myschlab.com/2020/11/14/electriki-dinamiki-energeia-dinamiko/">myschlab · Ηλεκτρική δυναμική ενέργεια και δυναμικό</a></li>
+      <li><a href="https://phet.colorado.edu/el/simulations/charges-and-fields">PhET · Φορτία και πεδία</a></li>
+      <li><a href="https://www.ebooks.edu.gr/ebooks/handle/8547/2681">Ψηφιακό βιβλίο Φυσικής Β΄ Λυκείου Γενικής Παιδείας (§1.3–1.4)</a></li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const nf=(x,d=2)=>{const v=Math.round(x*Math.pow(10,d))/Math.pow(10,d);return v.toLocaleString("el-GR",{maximumFractionDigits:d,minimumFractionDigits:0});};
+const nfx=(x,d)=>{const v=Math.round(x*Math.pow(10,d))/Math.pow(10,d);return v.toLocaleString("el-GR",{maximumFractionDigits:d,minimumFractionDigits:d});};
+const sgn=x=>x>0?"+":x<0?"−":"";
+const sv=(x,d)=>sgn(x)+nf(Math.abs(x),d);
+const parseNum=s=>{if(s==null)return NaN;s=String(s).trim().replace(/\s/g,"").replace(/−/g,"-");
+  if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)){s=s.replace(/\./g,"");} s=s.replace(",",".");return s===""?NaN:Number(s);};
+const C={ink:"#172A30",muted:"#56656B",line:"#D2DADC",acc:"#E3A21A",pos:"#D2452F",neg:"#1F5FBF",en:"#B47A00",ok:"#23864F",card:"#FFFFFF",paper:"#F4F6F5"};
+const K=9e9;
+
+/* ---------- navigation ---------- */
+const sheets=$$(".sheet");let cur=0;const stepsNav=$("#steps");
+sheets.forEach((s,i)=>{const b=document.createElement("button");b.innerHTML="<b>"+(i+1)+"</b>"+s.dataset.label;b.addEventListener("click",()=>go(i));stepsNav.appendChild(b);});
+const stepBtns=$$("button",stepsNav);
+function go(i,fromHash){cur=Math.max(0,Math.min(sheets.length-1,i));
+  sheets.forEach((s,k)=>{s.hidden=k!==cur;});
+  stepBtns.forEach((b,k)=>b.setAttribute("aria-current",k===cur?"step":"false"));
+  stepBtns[cur].scrollIntoView({block:"nearest",inline:"nearest"});
+  $("#pos").textContent=(cur+1)+" / "+sheets.length;
+  $("#prev").disabled=cur===0;$("#next").disabled=cur===sheets.length-1;
+  if(!fromHash){try{history.replaceState(null,"","#d"+(cur+1));}catch(e){}}
+  window.scrollTo(0,0);
+  if(sheets[cur].id==="sh4")drawHM();
+  if(sheets[cur].id==="summary")renderVoteSummary();
+}
+$("#prev").addEventListener("click",()=>go(cur-1));
+$("#next").addEventListener("click",()=>go(cur+1));
+document.addEventListener("keydown",e=>{const t=e.target.tagName;if(t==="INPUT"||t==="TEXTAREA")return;
+  if(e.key==="ArrowRight")go(cur+1);else if(e.key==="ArrowLeft")go(cur-1);else if(e.key==="Escape")$("#guide").hidden=true;});
+window.addEventListener("hashchange",()=>{const m=/^#d(\d)$/.exec(location.hash);if(m)go(+m[1]-1,true);});
+
+let scale=1;const setScale=s=>{scale=Math.max(.8,Math.min(1.6,s));document.documentElement.style.setProperty("--scale",scale);};
+$("#fontUp").addEventListener("click",()=>setScale(scale+.1));
+$("#fontDown").addEventListener("click",()=>setScale(scale-.1));
+$("#openGuide").addEventListener("click",()=>{$("#guide").hidden=false;$("#closeGuide").focus();});
+$("#closeGuide").addEventListener("click",()=>{$("#guide").hidden=true;});
+$("#guide").addEventListener("click",e=>{if(e.target.id==="guide")$("#guide").hidden=true;});
+
+function segWire(sel,cb){const btns=$$(sel+" button");btns.forEach(b=>b.addEventListener("click",()=>{btns.forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));cb(b);}));}
+
+/* ---------- generic MCQ ---------- */
+$$(".mcq").forEach(box=>{const correct=box.dataset.correct;const fb=$(".fb",box);const ex=$(".explain",box);
+  $$(".opt",box).forEach(o=>o.addEventListener("click",()=>{
+    if(box.dataset.done)return;
+    if(o.dataset.v===correct){o.classList.add("right");fb.textContent="Σωστά!";fb.className="fb good";if(ex)ex.hidden=false;box.dataset.done="1";}
+    else{o.classList.add("wrong");fb.textContent="Όχι ακόμα. Σκεφτείτε το ξανά και δοκιμάστε άλλη επιλογή.";fb.className="fb no";}
+  }));});
+
+/* ---------- generic numeric ---------- */
+function checkValue(val,ans,tol){if(isNaN(val))return null;const t=Math.max(Math.abs(ans)*tol,1e-9);return Math.abs(val-ans)<=t;}
+function wireNum(box,getAns,onGood){const inp=$("input",box),btn=$("button.btn:not(.ghost)",box),fb=$(".fb",box);
+  const run=()=>{const ans=getAns?getAns():parseNum(box.dataset.ans);const tol=box.dataset.tol?parseFloat(box.dataset.tol):0.02;
+    const v=parseNum(inp.value);const r=checkValue(v,ans,tol);
+    inp.classList.remove("good","no");
+    if(r===null){fb.textContent="Γράψε έναν αριθμό.";fb.className="fb no";return;}
+    if(r){inp.classList.add("good");fb.textContent="Σωστά!";fb.className="fb good";if(onGood)onGood();}
+    else{inp.classList.add("no");let hint="Δεν είναι σωστό. Έλεγξε τον υπολογισμό.";
+      if(ans!==0&&Math.abs(Math.abs(v)-Math.abs(ans))<=Math.abs(ans)*0.02)hint="Το μέτρο είναι σωστό, πρόσεξε όμως το πρόσημο.";
+      else if(ans!==0){const ratio=Math.abs(v/ans);const p=Math.log10(ratio);if(ratio>0&&Math.abs(p-Math.round(p))<0.01&&Math.round(p)!==0)hint="Τα ψηφία είναι σωστά, έλεγξε τις δυνάμεις του 10 (μ = 10⁻⁶).";}
+      fb.textContent=hint;fb.className="fb no";}};
+  btn.addEventListener("click",run);inp.addEventListener("keydown",e=>{if(e.key==="Enter")run();});
+  return {reset(){inp.value="";inp.classList.remove("good","no");fb.textContent="";}};}
+$$("#main .num[data-ans]").forEach(b=>wireNum(b));
+
+/* ---------- 1: votes ---------- */
+const voteOpts=[
+ {k:"Α",t:"από το τίποτα· οι ηλεκτρικές δυνάμεις δημιουργούν ενέργεια."},
+ {k:"Β",t:"από ενέργεια που είχε το σύστημα των δύο φορτίων εξαιτίας των θέσεών τους."},
+ {k:"Γ",t:"από το χέρι μας, που τις έσπρωξε τη στιγμή που τις αφήσαμε."},
+ {k:"Δ",t:"από τον αέρα γύρω από τις σφαίρες."}];
+const votes={Α:0,Β:0,Γ:0,Δ:0};let revealed=false;
+function voteRow(o,clickable){const b=document.createElement(clickable?"button":"div");b.className="vote";b.dataset.k=o.k;
+  b.innerHTML='<span class="letter">'+o.k+'</span><span>'+o.t+'</span><span class="count">0</span><span class="bar"><i></i></span>';return b;}
+const vBox=$("#votes");voteOpts.forEach(o=>{const b=voteRow(o,true);b.addEventListener("click",()=>{votes[o.k]++;paintVotes(vBox);});vBox.appendChild(b);});
+function paintVotes(box){const tot=Object.values(votes).reduce((a,b)=>a+b,0);
+  $$(".vote",box).forEach(r=>{const k=r.dataset.k;$(".count",r).textContent=votes[k];$(".bar i",r).style.width=(tot?votes[k]/tot*100:0)+"%";
+    r.classList.toggle("correct",revealed&&k==="Β"&&box.id==="voteSummary");});}
+$("#voteReset").addEventListener("click",()=>{for(const k in votes)votes[k]=0;paintVotes(vBox);});
+const vSum=$("#voteSummary");voteOpts.forEach(o=>vSum.appendChild(voteRow(o,false)));
+function renderVoteSummary(){paintVotes(vSum);}
+$("#revealVote").addEventListener("click",()=>{revealed=true;$("#voteExplain").hidden=false;paintVotes(vSum);});
+
+/* ---------- svg helpers ---------- */
+function svgArrow(x1,y1,x2,y2,color,w,h){const L=Math.hypot(x2-x1,y2-y1);if(L<1)return "";h=h||16;const ux=(x2-x1)/L,uy=(y2-y1)/L;
+  const bx=x2-ux*h,by=y2-uy*h;const px=-uy*h*0.6,py=ux*h*0.6;
+  return '<line x1="'+x1+'" y1="'+y1+'" x2="'+bx+'" y2="'+by+'" stroke="'+color+'" stroke-width="'+w+'" stroke-linecap="round"/>'+
+   '<polygon fill="'+color+'" points="'+x2+','+y2+' '+(bx+px)+','+(by+py)+' '+(bx-px)+','+(by-py)+'"/>';}
+function chargeSvg(x,y,r,s,label){const col=s>0?C.pos:C.neg;const a=r*0.45;
+  return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+col+'"/>'+
+   '<path d="M'+(x-a)+' '+y+'h'+(2*a)+(s>0?'M'+x+' '+(y-a)+'v'+(2*a):'')+'" stroke="#fff" stroke-width="'+Math.max(2,r/7)+'"/>'+
+   (label?'<text x="'+x+'" y="'+(y+r+22)+'" text-anchor="middle" font-size="16" font-weight="700" fill="'+col+'">'+label+'</text>':'');}
+
+/* ---------- 2: U(r) ---------- */
+let s2Q=1,s2q=1;const uR=$("#uR");
+segWire("#s2Q",b=>{s2Q=+b.dataset.s;paintU();});
+segWire("#s2q",b=>{s2q=+b.dataset.s;paintU();});
+function paintU(){const r=+uR.value;const p=s2Q*s2q;const U=0.018*p/r;const F=0.018/(r*r);
+  $("#uRout").textContent=nf(r,2)+" m";
+  const xQ=80,xq=80+r*660,y=95;let s='';
+  s+='<line x1="'+xQ+'" y1="160" x2="'+xq+'" y2="160" stroke="'+C.muted+'" stroke-width="2"/><line x1="'+xQ+'" y1="152" x2="'+xQ+'" y2="168" stroke="'+C.muted+'" stroke-width="2"/><line x1="'+xq+'" y1="152" x2="'+xq+'" y2="168" stroke="'+C.muted+'" stroke-width="2"/>';
+  s+='<text x="'+((xQ+xq)/2)+'" y="186" text-anchor="middle" font-size="16" fill="'+C.muted+'">r = '+nf(r,2)+' m</text>';
+  s+=chargeSvg(xQ,y,28,s2Q,"");s+=chargeSvg(xq,y,18,s2q,"");
+  s+='<text x="'+xQ+'" y="'+(y-40)+'" text-anchor="middle" font-size="16" font-weight="700" fill="'+(s2Q>0?C.pos:C.neg)+'">Q</text>';
+  s+='<text x="'+xq+'" y="'+(y-30)+'" text-anchor="middle" font-size="16" font-weight="700" fill="'+(s2q>0?C.pos:C.neg)+'">q</text>';
+  const L=Math.min(120,16+104*Math.sqrt(F/1.8));const dir=p>0?1:-1;const ya=y-52;
+  s+=svgArrow(xq,ya,xq+dir*L,ya,C.ink,5,14);
+  s+='<text x="'+(xq+dir*(L+10))+'" y="'+(ya+6)+'" text-anchor="'+(dir>0?"start":"end")+'" font-size="15" font-weight="700" fill="'+C.ink+'">F = '+nf(F,2)+' N</text>';
+  s+='<text x="790" y="24" text-anchor="end" font-size="15" fill="'+C.muted+'">'+(p>0?"απωστική δύναμη":"ελκτική δύναμη")+'</text>';
+  $("#uSim").innerHTML=s;
+  $("#uCalc").innerHTML="U = k·Q·q / r = 9·10⁹ · ("+sgn(s2Q)+"2·10⁻⁶) · ("+sgn(s2q)+"1·10⁻⁶) / "+nf(r,2)+" = <b class='en'>"+sv(U,3)+" J</b>";
+  // graph
+  const gx=r=>70+r*700,gy=u=>150-u/0.2*120;let g='';
+  [-0.2,-0.1,0.1,0.2].forEach(u=>{g+='<line x1="70" y1="'+gy(u)+'" x2="770" y2="'+gy(u)+'" stroke="'+C.line+'"/><text x="62" y="'+(gy(u)+5)+'" text-anchor="end" font-size="14" fill="'+C.muted+'">'+sv(u,1)+'</text>';});
+  for(let t=0.2;t<=1.0001;t+=0.2){g+='<line x1="'+gx(t)+'" y1="28" x2="'+gx(t)+'" y2="272" stroke="'+C.line+'"/><text x="'+gx(t)+'" y="'+(gy(0)+20)+'" text-anchor="middle" font-size="14" fill="'+C.muted+'">'+nf(t,1)+'</text>';}
+  g+='<line x1="70" y1="'+gy(0)+'" x2="775" y2="'+gy(0)+'" stroke="'+C.ink+'" stroke-width="2"/><line x1="70" y1="275" x2="70" y2="22" stroke="'+C.ink+'" stroke-width="2"/>';
+  g+='<text x="80" y="20" font-size="15" font-weight="700" fill="'+C.ink+'">U (J)</text><text x="775" y="'+(gy(0)+40)+'" text-anchor="end" font-size="15" font-weight="700" fill="'+C.ink+'">r (m)</text>';
+  const curve=(sg,dash,w,col)=>{let d='';for(let i=0;i<=200;i++){const rr=0.09+(1-0.09)*i/200;d+=(i?'L':'M')+gx(rr).toFixed(1)+' '+gy(0.018*sg/rr).toFixed(1);}
+    return '<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+w+'"'+(dash?' stroke-dasharray="7 6" opacity=".6"':'')+'/>';};
+  g+=curve(-p,true,2.5,C.muted);g+=curve(p,false,4,C.en);
+  g+='<line x1="'+gx(r)+'" y1="'+gy(0)+'" x2="'+gx(r)+'" y2="'+gy(U)+'" stroke="'+C.en+'" stroke-dasharray="4 4"/>';
+  g+='<circle cx="'+gx(r)+'" cy="'+gy(U)+'" r="8" fill="'+C.en+'" stroke="#fff" stroke-width="3"/>';
+  g+='<text x="'+(gx(r)+14)+'" y="'+(gy(U)+(U>0?-8:20))+'" font-size="15" font-weight="700" fill="'+C.en+'">U = '+sv(U,3)+' J</text>';
+  $("#uGraph").innerHTML=g;}
+uR.addEventListener("input",paintU);paintU();
+
+/* ---------- 3: paths ---------- */
+const PX=0.001,KQq=0.018;
+const Qp={x:120,y:220},Ap={x:220,y:220},Bp={x:360,y:40};
+const paths=[
+ {n:"Δρόμος 1 · ευθεία",c:C.en,pts:[Ap,Bp]},
+ {n:"Δρόμος 2 · μακριά δεξιά",c:C.ok,pts:[Ap,{x:720,y:220},{x:720,y:40},Bp]},
+ {n:"Δρόμος 3 · γύρω από το Q",c:"#7A4FB5",pts:[Ap,{x:200,y:125},{x:110,y:95},{x:30,y:170},{x:30,y:270},{x:120,y:285},{x:250,y:280},{x:470,y:150},Bp]}];
+paths.forEach(P=>{const out=[{x:P.pts[0].x,y:P.pts[0].y,W:0,len:0}];let W=0,len=0;
+  for(let i=0;i<P.pts.length-1;i++){const a=P.pts[i],b=P.pts[i+1];const Ls=Math.hypot(b.x-a.x,b.y-a.y);const n=Math.ceil(Ls);
+    for(let j=0;j<n;j++){const x0=a.x+(b.x-a.x)*j/n,y0=a.y+(b.y-a.y)*j/n,x1=a.x+(b.x-a.x)*(j+1)/n,y1=a.y+(b.y-a.y)*(j+1)/n;
+      const rx=((x0+x1)/2-Qp.x)*PX,ry=((y0+y1)/2-Qp.y)*PX;const r=Math.hypot(rx,ry);const F=KQq/(r*r);
+      W+=F*(rx/r*(x1-x0)*PX+ry/r*(y1-y0)*PX);len+=Ls/n*PX;out.push({x:x1,y:y1,W,len});}}
+  P.samples=out;});
+let pSel=0,pAnim=null,pPos=null;const pRes=[null,null,null];
+const pathSel=$("#pathSel");
+paths.forEach((P,i)=>{const b=document.createElement("button");b.textContent=P.n;b.setAttribute("aria-pressed",i===0?"true":"false");
+  b.addEventListener("click",()=>{cancelAnimationFrame(pAnim);pSel=i;$$("button",pathSel).forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));pPos=null;paintPaths();paintPathRO(paths[i].samples[0]);});pathSel.appendChild(b);});
+function paintPaths(){let s='';
+  [100,200,300,400].forEach(r=>{s+='<circle cx="'+Qp.x+'" cy="'+Qp.y+'" r="'+r+'" fill="none" stroke="'+C.line+'" stroke-dasharray="3 6"/>';});
+  s+='<text x="418" y="270" font-size="13" fill="'+C.muted+'">r = 0,3 m</text>';
+  paths.forEach((P,i)=>{const pts=P.pts.map(p=>p.x+","+p.y).join(" ");
+    s+='<polyline points="'+pts+'" fill="none" stroke="'+P.c+'" stroke-width="'+(i===pSel?5:2.5)+'" stroke-linejoin="round" '+(i===pSel?'':'stroke-dasharray="8 7" opacity=".55"')+'/>';});
+  s+=chargeSvg(Qp.x,Qp.y,24,1,"");s+='<text x="'+(Qp.x-34)+'" y="'+(Qp.y+6)+'" text-anchor="end" font-size="17" font-weight="700" fill="'+C.pos+'">Q</text>';
+  s+='<circle cx="'+Ap.x+'" cy="'+Ap.y+'" r="6" fill="'+C.ink+'"/><text x="'+(Ap.x+4)+'" y="'+(Ap.y+26)+'" font-size="18" font-weight="800" fill="'+C.ink+'">Α</text>';
+  s+='<circle cx="'+Bp.x+'" cy="'+Bp.y+'" r="6" fill="'+C.ink+'"/><text x="'+(Bp.x+12)+'" y="'+(Bp.y-8)+'" font-size="18" font-weight="800" fill="'+C.ink+'">Β</text>';
+  const q=pPos||Ap;s+=chargeSvg(q.x,q.y,12,1,"");
+  $("#pathSvg").innerHTML=s;}
+function paintPathRO(sm){const r=Math.hypot(sm.x-Qp.x,sm.y-Qp.y)*PX;$("#roR").textContent=nfx(r,3)+" m";$("#roW").textContent=sv(sm.W,3)+" J";
+  $("#roDU").textContent=sv(0.18-KQq/r,3)+" J";}
+function paintPathTable(){$("#pathTable").innerHTML=paths.map((P,i)=>'<tr><td><span class="sw" style="background:'+P.c+'"></span>'+P.n+'</td><td>'+nf(P.samples[P.samples.length-1].len,2)+' m</td><td><b>'+(pRes[i]===null?'πατήστε ▶':sv(pRes[i],3)+' J')+'</b></td></tr>').join("");}
+$("#pathRun").addEventListener("click",()=>{cancelAnimationFrame(pAnim);const P=paths[pSel],S=P.samples,N=S.length-1;const T=1800+N*2.2;
+  const fin=()=>{pPos=S[N];paintPaths();paintPathRO(S[N]);pRes[pSel]=S[N].W;paintPathTable();};
+  if(reduce){fin();return;}
+  const t0=performance.now();const step=now=>{const u=Math.min(1,(now-t0)/T);const sm=S[Math.round(u*N)];pPos=sm;paintPaths();paintPathRO(sm);
+    if(u<1)pAnim=requestAnimationFrame(step);else fin();};pAnim=requestAnimationFrame(step);});
+paintPaths();paintPathRO(paths[0].samples[0]);paintPathTable();
+
+/* ---------- 4: potential map ---------- */
+const hm=$("#hm"),hx=hm.getContext("2d");const HW=900,HH=450;
+const cfgs={p:[{x:.5,y:.25,q:2e-6}],n:[{x:.5,y:.25,q:-2e-6}],d:[{x:.35,y:.25,q:2e-6},{x:.65,y:.25,q:-2e-6}],pp:[{x:.35,y:.25,q:2e-6},{x:.65,y:.25,q:2e-6}]};
+let cfgK="d",probe={x:.6,y:.12},hmq=1,bgReady=false,drag=false;
+const bg=document.createElement("canvas");bg.width=1800;bg.height=900;
+function Vparts(x,y){return cfgs[cfgK].map(c=>{const r=Math.hypot(x-c.x,y-c.y);return {r,V:K*c.q/Math.max(r,0.004),q:c.q};});}
+function Vat(x,y){let V=0;for(const c of cfgs[cfgK]){V+=K*c.q/Math.max(Math.hypot(x-c.x,y-c.y),0.004);}return V;}
+function renderBg(){const cs=2,nx=HW/cs,ny=HH/cs;const off=document.createElement("canvas");off.width=nx;off.height=ny;const o=off.getContext("2d");
+  const img=o.createImageData(nx,ny);const lv=new Int16Array(nx*ny);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=(i+.5)*cs/HW,y=(j+.5)*cs/HW;const V=Vat(x,y);const t=Math.tanh(V/120000);const a=Math.abs(t)*0.78;
+    const col=t>0?[210,69,47]:[31,95,191];const k=(j*nx+i)*4;
+    img.data[k]=255+(col[0]-255)*a;img.data[k+1]=255+(col[1]-255)*a;img.data[k+2]=255+(col[2]-255)*a;img.data[k+3]=255;
+    lv[j*nx+i]=Math.max(-12,Math.min(12,Math.floor(V/20000)));}
+  o.putImageData(img,0,0);
+  const b=bg.getContext("2d");b.setTransform(1,0,0,1,0,0);b.imageSmoothingEnabled=true;b.clearRect(0,0,1800,900);b.drawImage(off,0,0,1800,900);
+  b.setTransform(2,0,0,2,0,0);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const L=lv[j*nx+i];
+    if(i<nx-1){const R=lv[j*nx+i+1];if(R!==L&&Math.abs(L)<12&&Math.abs(R)<12){b.fillStyle=(Math.min(L,R)===-1)?"rgba(23,42,48,.9)":"rgba(23,42,48,.42)";b.fillRect((i+1)*cs-0.6,j*cs,1.2,cs);}}
+    if(j<ny-1){const D=lv[(j+1)*nx+i];if(D!==L&&Math.abs(L)<12&&Math.abs(D)<12){b.fillStyle=(Math.min(L,D)===-1)?"rgba(23,42,48,.9)":"rgba(23,42,48,.42)";b.fillRect(i*cs,(j+1)*cs-0.6,cs,1.2);}}}
+  cfgs[cfgK].forEach(c=>{const x=c.x*HW,y=c.y*HW,s=c.q>0?1:-1;b.fillStyle=s>0?C.pos:C.neg;b.beginPath();b.arc(x,y,16,0,Math.PI*2);b.fill();b.strokeStyle="#fff";b.lineWidth=3;b.beginPath();b.moveTo(x-7,y);b.lineTo(x+7,y);if(s>0){b.moveTo(x,y-7);b.lineTo(x,y+7);}b.stroke();
+    b.font="700 15px Segoe UI, Arial, sans-serif";b.fillStyle=C.ink;b.textAlign="center";b.fillText((s>0?"+":"−")+"2 μC",x,y+36);});
+  if(cfgK==="d"||cfgK==="pp"){b.fillStyle=C.ink;b.beginPath();b.arc(450,225,3.5,0,Math.PI*2);b.fill();b.font="700 14px Segoe UI, Arial, sans-serif";b.textAlign="left";b.fillText("Μ",456,218);}
+  if(cfgK==="d"){b.font="13px Segoe UI, Arial, sans-serif";b.fillStyle=C.muted;b.textAlign="left";b.fillText("Η πιο σκούρα γραμμή είναι η ισοδυναμική V = 0",12,440);}
+  bgReady=true;}
+function drawHM(){if(!bgReady)renderBg();hx.setTransform(1,0,0,1,0,0);hx.drawImage(bg,0,0);hx.setTransform(2,0,0,2,0,0);
+  const px=probe.x*HW,py=probe.y*HW;const V=Vat(probe.x,probe.y);
+  hx.strokeStyle=C.ink;hx.lineWidth=3;hx.beginPath();hx.arc(px,py,11,0,Math.PI*2);hx.stroke();hx.beginPath();hx.moveTo(px-18,py);hx.lineTo(px-6,py);hx.moveTo(px+6,py);hx.lineTo(px+18,py);hx.moveTo(px,py-18);hx.lineTo(px,py-6);hx.moveTo(px,py+6);hx.lineTo(px,py+18);hx.stroke();
+  const label="V = "+sv(V/1000,1)+" kV";hx.font="700 16px Segoe UI, Arial, sans-serif";const w=hx.measureText(label).width+16;
+  let lx=px+22,ly=py-34;if(lx+w>HW-6)lx=px-22-w;if(ly<6)ly=py+22;
+  hx.fillStyle="rgba(255,255,255,.94)";hx.fillRect(lx,ly,w,28);hx.strokeStyle=C.ink;hx.lineWidth=1.5;hx.strokeRect(lx,ly,w,28);hx.fillStyle=C.ink;hx.textAlign="left";hx.textBaseline="middle";hx.fillText(label,lx+8,ly+14);hx.textBaseline="alphabetic";
+  const parts=Vparts(probe.x,probe.y);const near=parts.some(p=>p.r<0.02);
+  $("#hmV").textContent=sv(Math.round(V),0)+" V";
+  const U=hmq*1e-6*V;$("#hmU").textContent=sv(U,3)+" J";
+  let calc;
+  if(near)calc="Ο ανιχνευτής είναι πάνω σε φορτίο: εκεί το δυναμικό γίνεται πολύ μεγάλο. Μετακίνησέ τον λίγο πιο μακριά.";
+  else if(parts.length===1)calc="V = k·Q/r = 9·10⁹ · ("+sgn(parts[0].q)+"2·10⁻⁶) / "+nfx(parts[0].r,3)+" = <b>"+sv(Math.round(V),0)+" V</b>";
+  else calc="V = V₁ + V₂ = ("+sv(Math.round(parts[0].V),0)+") + ("+sv(Math.round(parts[1].V),0)+") = <b>"+sv(Math.round(V),0)+" V</b> &nbsp;<span class='note'>(r₁ = "+nfx(parts[0].r,3)+" m, r₂ = "+nfx(parts[1].r,3)+" m)</span>";
+  calc+="<br>U = q·V = ("+(hmq>0?"+":"−")+"1·10⁻⁶) · ("+sv(Math.round(V),0)+") = <b class='en'>"+sv(U,3)+" J</b>";
+  $("#hmCalc").innerHTML=calc;}
+function setProbe(e){const r=hm.getBoundingClientRect();probe.x=Math.min(.995,Math.max(.005,(e.clientX-r.left)/r.width));probe.y=Math.min(.495,Math.max(.005,(e.clientY-r.top)/r.height*0.5));drawHM();}
+hm.addEventListener("pointerdown",e=>{drag=true;try{hm.setPointerCapture(e.pointerId);}catch(err){}setProbe(e);});
+hm.addEventListener("pointermove",e=>{if(drag)setProbe(e);});
+hm.addEventListener("pointerup",()=>{drag=false;});hm.addEventListener("pointercancel",()=>{drag=false;});
+segWire("#hmCfg",b=>{cfgK=b.dataset.c;bgReady=false;drawHM();});
+segWire("#hmQ",b=>{hmq=+b.dataset.s;drawHM();});
+$("#hmMid").addEventListener("click",()=>{probe={x:.5,y:.25};drawHM();});
+
+/* ---------- 5: stations ---------- */
+const st=[{k:"Α",V:12,x:120,y:80},{k:"Β",V:4,x:320,y:205},{k:"Γ",V:0,x:500,y:95},{k:"Δ",V:-6,x:690,y:210}];
+let q5=3,from5=0,to5=3,dot5=null,anim5=null;
+const s5num=wireNum($("#s5num"),()=>q5*(st[from5].V-st[to5].V),()=>{const W=q5*(st[from5].V-st[to5].V);const ex=$("#s5ex");ex.hidden=false;
+  ex.innerHTML=W>0?"Το έργο είναι <b>θετικό</b>: η ηλεκτρική δύναμη βοηθά τη μετακίνηση. Αν το φορτίο αφεθεί ελεύθερο, θα κινηθεί μόνο του προς αυτή την κατεύθυνση και η δυναμική του ενέργεια θα γίνει κινητική.":
+   W<0?"Το έργο είναι <b>αρνητικό</b>: η ηλεκτρική δύναμη αντιστέκεται στη μετακίνηση. Για να γίνει, πρέπει κάποιος να ασκήσει δύναμη και να προσφέρει ενέργεια, που αποθηκεύεται ως δυναμική ενέργεια.":
+   "Το έργο είναι <b>μηδέν</b>, γιατί τα δύο σημεία έχουν το ίδιο δυναμικό.";});
+function stBtns(id,isFrom){const box=$(id);st.forEach((s,i)=>{const b=document.createElement("button");b.textContent=s.k;b.setAttribute("aria-pressed",(isFrom?from5:to5)===i?"true":"false");
+  b.addEventListener("click",()=>{if(isFrom)from5=i;else to5=i;$$("button",box).forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));upd5();});box.appendChild(b);});}
+stBtns("#s5from",true);stBtns("#s5to",false);
+segWire("#s5q",b=>{q5=+b.dataset.s;upd5();});
+function paintSt(){let s='<defs><linearGradient id="vgr" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#F3C4BB"/><stop offset=".62" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C7D6EF"/></linearGradient></defs>';
+  s+='<rect x="1" y="1" width="798" height="298" rx="11" fill="url(#vgr)"/>';
+  const a=st[from5],b=st[to5];
+  if(from5!==to5)s+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+C.ink+'" stroke-width="2.5" stroke-dasharray="7 6"/>';
+  st.forEach((p,i)=>{const sel=i===from5||i===to5;
+    s+='<circle cx="'+p.x+'" cy="'+p.y+'" r="'+(sel?13:10)+'" fill="'+C.ink+'"/>'+
+      '<text x="'+p.x+'" y="'+(p.y-24)+'" text-anchor="middle" font-size="22" font-weight="800" fill="'+C.ink+'">'+p.k+'</text>'+
+      '<text x="'+p.x+'" y="'+(p.y+36)+'" text-anchor="middle" font-size="17" font-weight="700" fill="'+(p.V>0?C.pos:p.V<0?C.neg:C.muted)+'">V = '+(p.V===0?"0":sv(p.V,0)+" kV")+'</text>';});
+  const d=dot5||a;s+=chargeSvg(d.x,d.y,12,q5>0?1:-1,"");
+  s+='<text x="14" y="288" font-size="13" fill="'+C.muted+'">υψηλότερο δυναμικό ←</text><text x="786" y="288" text-anchor="end" font-size="13" fill="'+C.muted+'">→ χαμηλότερο δυναμικό</text>';
+  $("#stSvg").innerHTML=s;}
+function upd5(){cancelAnimationFrame(anim5);dot5=null;s5num.reset();$("#s5ex").hidden=true;
+  const a=st[from5],b=st[to5];
+  if(from5===to5){$("#s5task").textContent="Διάλεξε διαφορετική αφετηρία και προορισμό.";}
+  else $("#s5task").innerHTML="Φορτίο q = "+(q5>0?"+":"−")+"3 μC μετακινείται από το "+a.k+" ("+(a.V===0?"0 V":sv(a.V,0)+" kV")+") στο "+b.k+" ("+(b.V===0?"0 V":sv(b.V,0)+" kV")+"). Πόσο είναι το έργο της ηλεκτρικής δύναμης;";
+  $("#s5lab").innerHTML="W<sub>"+a.k+"→"+b.k+"</sub> =";paintSt();}
+$("#s5run").addEventListener("click",()=>{if(from5===to5)return;cancelAnimationFrame(anim5);const a=st[from5],b=st[to5];
+  if(reduce){dot5=b;paintSt();return;}const t0=performance.now();
+  const step=now=>{const u=Math.min(1,(now-t0)/1300);const e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;dot5={x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e};paintSt();if(u<1)anim5=requestAnimationFrame(step);};
+  anim5=requestAnimationFrame(step);});
+upd5();
+
+/* ---------- 7: V-x graph ---------- */
+let vxOn=false;
+function paintVx(){const x0=-0.3,x1=1.5,gx=x=>60+(x-x0)/(x1-x0)*680,Vm=200000,gy=V=>175-V/Vm*120;
+  const Vx=x=>K*(4e-6/Math.abs(x)-2e-6/Math.abs(x-0.6));let s='';
+  s+='<line x1="40" y1="'+gy(0)+'" x2="748" y2="'+gy(0)+'" stroke="'+C.ink+'" stroke-width="2"/>';
+  for(let x=-0.2;x<=1.41;x+=0.2){const xx=Math.round(x*10)/10;s+='<line x1="'+gx(xx)+'" y1="'+(gy(0)-5)+'" x2="'+gx(xx)+'" y2="'+(gy(0)+5)+'" stroke="'+C.ink+'"/><text x="'+gx(xx)+'" y="'+(gy(0)+44)+'" text-anchor="middle" font-size="13" fill="'+C.muted+'">'+nf(xx,1)+'</text>';}
+  s+='<text x="748" y="'+(gy(0)+60)+'" text-anchor="end" font-size="14" font-weight="700" fill="'+C.ink+'">x (m)</text>';
+  if(vxOn){[-100000,100000,200000].forEach(V=>{s+='<line x1="60" y1="'+gy(V)+'" x2="740" y2="'+gy(V)+'" stroke="'+C.line+'"/><text x="56" y="'+(gy(V)+5)+'" text-anchor="end" font-size="12" fill="'+C.muted+'">'+sv(V/1000,0)+'k</text>';});
+    s+='<text x="64" y="20" font-size="14" font-weight="700" fill="'+C.ink+'">V (V)</text>';
+    const seg=(a,b)=>{let d='';const n=240;for(let i=0;i<=n;i++){const x=a+(b-a)*i/n;let V=Vx(x);V=Math.max(-2*Vm,Math.min(2*Vm,V));d+=(i?'L':'M')+gx(x).toFixed(1)+' '+gy(V).toFixed(1);}return '<path d="'+d+'" fill="none" stroke="'+C.en+'" stroke-width="3.5"/>';};
+    s+='<clipPath id="vxc"><rect x="40" y="25" width="710" height="270"/></clipPath><g clip-path="url(#vxc)">'+seg(x0,-0.005)+seg(0.005,0.595)+seg(0.605,x1)+'</g>';
+    [0.4,1.2].forEach(x=>{s+='<circle cx="'+gx(x)+'" cy="'+gy(0)+'" r="7" fill="#fff" stroke="'+C.en+'" stroke-width="3"/><text x="'+gx(x)+'" y="'+(gy(0)-14)+'" text-anchor="middle" font-size="14" font-weight="700" fill="'+C.en+'">V = 0</text>';});}
+  s+=chargeSvg(gx(0),gy(0),15,1,"");s+=chargeSvg(gx(0.6),gy(0),12,-1,"");
+  s+='<text x="'+gx(0)+'" y="'+(gy(0)+74)+'" text-anchor="middle" font-size="15" font-weight="700" stroke="#fff" stroke-width="6" paint-order="stroke" fill="'+C.pos+'">Q₁ = +4 μC</text>';
+  s+='<text x="'+gx(0.6)+'" y="'+(gy(0)+74)+'" text-anchor="middle" font-size="15" font-weight="700" stroke="#fff" stroke-width="6" paint-order="stroke" fill="'+C.neg+'">Q₂ = −2 μC</text>';
+  s+='<circle cx="'+gx(0.3)+'" cy="'+gy(0)+'" r="4" fill="'+C.ink+'"/><text x="'+gx(0.3)+'" y="'+(gy(0)+22)+'" text-anchor="middle" font-size="14" font-weight="700" fill="'+C.ink+'">Μ</text>';
+  $("#vxSvg").innerHTML=s;}
+$("#vxShow").addEventListener("click",()=>{vxOn=!vxOn;$("#vxShow").textContent=vxOn?"Κρύψε το γράφημα":"Δείξε το γράφημα V–x";paintVx();});
+paintVx();
+
+/* ---------- T/F ---------- */
+$$(".tf").forEach(b=>{const fb=$(".fb",b),ex=$(".explain",b);
+  $$("button",b).forEach(btn=>btn.addEventListener("click",()=>{if(b.dataset.done)return;
+    $$("button",b).forEach(x=>x.setAttribute("aria-pressed",x===btn?"true":"false"));
+    if(btn.dataset.v===b.dataset.ans){b.dataset.done="1";fb.textContent="Σωστά!";fb.className="fb good";ex.hidden=false;}
+    else{fb.textContent="Όχι ακόμα. Σκεφτείτε το ξανά και δοκιμάστε την άλλη επιλογή.";fb.className="fb no";}}));});
+
+/* ---------- 8: blanks ---------- */
+const words=["θετική","αρνητική","ελάττωση","αύξηση","διαδρομή","δυναμικής ενέργειας","φορτίο","μονόμετρο","διανυσματικό","Volt","Joule","διαφορά δυναμικού","ένταση"];
+const blanks=$$(".blank");let active=null;
+function setActive(b){blanks.forEach(x=>x.classList.toggle("active",x===b));active=b;}
+blanks.forEach(b=>b.addEventListener("click",()=>setActive(b)));setActive(blanks[0]);
+const bank=$("#bank");words.slice().sort((a,b)=>a.localeCompare(b,"el")).forEach(w=>{const b=document.createElement("button");b.textContent=w;b.addEventListener("click",()=>{if(!active)return;
+  active.textContent=w;active.classList.remove("right","wrong");const i=blanks.indexOf(active);setActive(blanks.find((x,k)=>k>i&&!x.textContent.trim())||null);});bank.appendChild(b);});
+$("#blankCheck").addEventListener("click",()=>{let g=0;blanks.forEach(b=>{const ok=b.textContent.trim()===b.dataset.ans;b.classList.remove("right","wrong");if(b.textContent.trim())b.classList.add(ok?"right":"wrong");if(ok)g++;});
+  const fb=$("#blankFb");fb.textContent=g===blanks.length?"Μπράβο! Όλα σωστά.":g+" από "+blanks.length+" σωστά. Πατήστε ένα κόκκινο κενό για να το αλλάξετε.";fb.className=g===blanks.length?"fb good":"fb no";});
+$("#blankReset").addEventListener("click",()=>{blanks.forEach(b=>{b.innerHTML="&nbsp;";b.classList.remove("right","wrong");});setActive(blanks[0]);$("#blankFb").textContent="";});
+
+/* start */
+const m0=/^#d(\d)$/.exec(location.hash);go(m0?+m0[1]-1:0,true);
+})();
+</script>
+</body>
+</html>

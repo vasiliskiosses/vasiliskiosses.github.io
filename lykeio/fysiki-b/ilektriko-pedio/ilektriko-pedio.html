@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ηλεκτρικό πεδίο – Ένταση – Δυναμικές γραμμές · Φύλλο εργασίας</title>
+<style>
+:root{
+  --fs:20px;
+  --pos:#d6343c; --neg:#2563eb; --ecol:#0f9a52; --fcol:#e8710a;
+  --ink:#1d2433; --muted:#5b6475; --bg:#eef1f6; --card:#fff; --line:#dde2ea;
+  --accent:#4338ca; --accent-soft:#eef0ff; --head:#1e2a4a;
+}
+*{box-sizing:border-box}
+html{font-size:var(--fs)}
+body{margin:0;font-family:"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.45}
+header{position:sticky;top:0;z-index:20;background:var(--head);color:#fff;padding:.45rem 1rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+header .ttl h1{font-size:1rem;margin:0;font-weight:650}
+header .ttl .sub{font-size:.68rem;opacity:.8}
+nav.steps{display:flex;gap:.3rem;flex-wrap:wrap;margin-left:auto}
+nav.steps button{border:none;border-radius:999px;padding:.3rem .7rem;font-size:.72rem;background:rgba(255,255,255,.12);color:#fff;min-height:2rem}
+nav.steps button.active{background:#fff;color:var(--head);font-weight:700}
+nav.steps button.done{background:rgba(255,255,255,.28)}
+.hdr-tools{display:flex;gap:.3rem}
+.hdr-tools button{border:none;border-radius:8px;background:rgba(255,255,255,.15);color:#fff;font-size:.75rem;padding:.3rem .6rem;min-height:2rem}
+main{max-width:1450px;margin:0 auto;padding:1rem 1.2rem 6rem}
+section.step{display:none;animation:fade .25s ease}
+section.step.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h2{font-size:1.45rem;margin:.2rem 0 .7rem;color:var(--head)}
+h2 .tag{display:inline-block;font-size:.7rem;vertical-align:middle;background:var(--accent);color:#fff;border-radius:999px;padding:.15rem .6rem;margin-right:.5rem;position:relative;top:-.15rem}
+h3{font-size:1.05rem;margin:.2rem 0 .5rem;color:var(--head)}
+.card{background:var(--card);border-radius:14px;padding:1rem 1.25rem;box-shadow:0 1px 3px rgba(0,0,0,.07);margin-bottom:1rem}
+.two{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1rem;align-items:start}
+.two>.card{margin-bottom:0}
+@media (max-width:1050px){.two{grid-template-columns:1fr}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+canvas.sim{width:100%;aspect-ratio:1000/560;display:block;border-radius:10px;border:1px solid var(--line);background:#fff;touch-action:none;cursor:grab}
+canvas.sim.pen{cursor:crosshair}
+button{font:inherit;cursor:pointer}
+.btn{border:none;background:#e6e9f2;color:var(--ink);padding:.4rem .85rem;border-radius:10px;font-size:.85rem;min-height:2.4rem;transition:background .15s}
+.btn:hover{background:#d9deea}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.on{background:var(--head);color:#fff}
+.btn.sm{font-size:.78rem;min-height:2rem;padding:.25rem .65rem}
+.toolbar{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0 0;align-items:center}
+.toolbar .lbl{font-size:.8rem;color:var(--muted);margin-right:.2rem}
+.toolbar .sep{width:1px;height:1.8rem;background:var(--line);margin:0 .3rem}
+.readout{font-size:1rem;display:flex;gap:1.4rem;flex-wrap:wrap;background:#f6f7fb;border-radius:10px;padding:.5rem .9rem;margin-top:.6rem;border:1px solid var(--line)}
+.readout span b{font-variant-numeric:tabular-nums;font-size:1.1rem}
+.cE{color:var(--ecol)} .cF{color:var(--fcol)} .cP{color:var(--pos)} .cN{color:var(--neg)}
+table.ws{border-collapse:collapse;width:100%;font-size:.92rem;margin:.4rem 0}
+table.ws th,table.ws td{border:1px solid var(--line);padding:.4rem .45rem;text-align:center}
+table.ws th{background:#f3f5fa;font-weight:600}
+table.ws input{width:100%;max-width:7.5rem;font:inherit;padding:.3rem;border:2px solid #cfd5e1;border-radius:8px;text-align:center}
+input.ok{border-color:#16a34a!important;background:#ecfdf3}
+input.bad{border-color:#dc2626!important;background:#fef2f2}
+.def{border-left:6px solid var(--accent);background:var(--accent-soft);border-radius:10px;padding:.7rem 1rem;margin:.6rem 0}
+.def.green{border-color:var(--ecol);background:#eafaf1}
+.def.orange{border-color:var(--fcol);background:#fff4e8}
+.formula{font-size:1.55rem;text-align:center;font-family:"Cambria Math","Cambria","Times New Roman",serif;margin:.4rem 0}
+.m{white-space:nowrap}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;line-height:1.15}
+.frac>span:first-child{border-bottom:2px solid currentColor;padding:0 .2em}
+.frac>span:last-child{padding:0 .2em}
+.vec{position:relative;display:inline-block}
+.vec::after{content:"";position:absolute;left:8%;right:2%;top:-.08em;height:.14em;border-top:.09em solid currentColor}
+.vec::before{content:"";position:absolute;right:-.02em;top:-.2em;border-left:.28em solid currentColor;border-top:.16em solid transparent;border-bottom:.16em solid transparent}
+.q{margin:.7rem 0}
+.q .num{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;border-radius:50%;width:1.55rem;height:1.55rem;font-size:.8rem;margin-right:.45rem;font-weight:700;flex:none}
+.q .qt{display:flex;align-items:flex-start}
+.ans{margin:.4rem 0 0 2rem;background:#f1fbf5;border:1px dashed #86d1a6;border-radius:10px;padding:.5rem .8rem}
+.revbtn{margin:.35rem 0 0 2rem}
+.choices{display:flex;flex-wrap:wrap;gap:.4rem;margin:.35rem 0 0 2rem}
+.choices button{border:2px solid #cfd5e1;background:#fff;border-radius:10px;padding:.35rem .8rem;font-size:.88rem;min-height:2.3rem}
+.choices button.right{border-color:#16a34a;background:#ecfdf3;font-weight:600}
+.choices button.wrong{border-color:#dc2626;background:#fef2f2;text-decoration:line-through}
+.fb{margin:.3rem 0 0 2rem;font-size:.88rem;color:var(--muted)}
+ul.tight{margin:.3rem 0;padding-left:1.3rem} ul.tight li{margin:.2rem 0}
+.hint{font-size:.85rem;color:var(--muted)}
+.pill{display:inline-block;background:#eef1f6;border-radius:999px;padding:.1rem .6rem;font-size:.8rem}
+.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.8rem;color:var(--muted);margin-top:.4rem}
+.legend i{display:inline-block;width:1.4rem;height:.25rem;border-radius:2px;vertical-align:middle;margin-right:.3rem}
+.big-q{font-size:1.25rem;font-weight:600}
+.tf-row{display:grid;grid-template-columns:2rem minmax(0,1fr) auto;gap:.6rem;align-items:center;padding:.55rem 0;border-bottom:1px solid var(--line)}
+.tf-row .n{font-weight:700;color:var(--accent)}
+.tf-row .bt button{border:2px solid #cfd5e1;background:#fff;border-radius:10px;width:3.2rem;min-height:2.4rem;font-weight:700;margin-left:.3rem}
+.tf-row .bt button.right{border-color:#16a34a;background:#ecfdf3}
+.tf-row .bt button.wrong{border-color:#dc2626;background:#fef2f2}
+.tf-row .ex{grid-column:2 / 4;font-size:.85rem;color:var(--muted)}
+.score{font-size:1.1rem;font-weight:700}
+.sumgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:.8rem}
+.sumgrid .card{margin:0;border-top:5px solid var(--accent)}
+footer.navbar{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:.5rem 1rem;background:rgba(255,255,255,.95);border-top:1px solid var(--line);z-index:20}
+footer.navbar .btn{font-size:1rem;min-height:2.8rem;padding:.4rem 1.4rem}
+footer .where{font-size:.8rem;color:var(--muted)}
+textarea{width:100%;font:inherit;font-size:.95rem;border:2px solid #cfd5e1;border-radius:10px;padding:.5rem;min-height:4.5rem}
+.exnum{font-weight:700;color:var(--accent)}
+svg.inl{display:block;max-width:100%;height:auto;margin:.3rem 0 .6rem}
+.kbox{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;font-size:.92rem}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="ttl">
+    <h1>Ηλεκτρικό πεδίο · Ένταση πεδίου · Δυναμικές γραμμές</h1>
+    <div class="sub">Φυσική Β΄ Λυκείου Γενικής Παιδείας · §1.2 · Φύλλο εργασίας για τον διαδραστικό πίνακα</div>
+  </div>
+  <nav class="steps" id="stepnav"></nav>
+  <div class="hdr-tools">
+    <button id="fsMinus" title="Μικρότερα γράμματα">A−</button>
+    <button id="fsPlus" title="Μεγαλύτερα γράμματα">A+</button>
+    <button id="fullBtn" title="Πλήρης οθόνη">⛶</button>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ 0. ΞΕΚΙΝΑΜΕ ============ -->
+<section class="step" data-title="Ξεκινάμε">
+  <h2><span class="tag">Αφόρμηση</span>Πώς «νιώθει» ένα φορτίο ένα άλλο φορτίο;</h2>
+  <div class="two">
+    <div class="card">
+      <p class="big-q">Τρίβουμε έναν πλαστικό χάρακα σε ένα μάλλινο ύφασμα και τον πλησιάζουμε σε μικρά χαρτάκια, <u>χωρίς να τα ακουμπήσουμε</u>. Τα χαρτάκια σηκώνονται και κολλάνε στον χάρακα.</p>
+      <div class="q"><div class="qt"><span class="num">1</span><span>Ποια δύναμη ασκείται στα χαρτάκια; Είναι δύναμη επαφής ή δύναμη από απόσταση;</span></div>
+        <button class="btn sm revbtn" data-rev>Δείξε απάντηση</button>
+        <div class="ans" hidden>Ηλεκτρική δύναμη, που ασκείται <b>από απόσταση</b>, όπως η βαρυτική δύναμη της Γης στη Σελήνη.</div></div>
+      <div class="q"><div class="qt"><span class="num">2</span><span>Πώς «καταλαβαίνουν» τα χαρτάκια ότι υπάρχει κοντά τους ο φορτισμένος χάρακας;</span></div>
+        <button class="btn sm revbtn" data-rev>Δείξε την ιδέα</button>
+        <div class="ans" hidden>Το φορτισμένο σώμα αλλάζει τον χώρο γύρω του: <b>σε κάθε σημείο αυτού του χώρου, ένα άλλο φορτίο δέχεται δύναμη</b>. Αυτόν τον χώρο τον ονομάζουμε <b>ηλεκτρικό πεδίο</b>.</div></div>
+      <div class="q"><div class="qt"><span class="num">3</span><span>Τι περιμένετε να συμβεί αν φέρουμε τον χάρακα πιο κοντά στα χαρτάκια;</span></div>
+        <button class="btn sm revbtn" data-rev>Δείξε απάντηση</button>
+        <div class="ans" hidden>Η δύναμη μεγαλώνει. Άρα το πεδίο είναι «ισχυρότερο» κοντά στο φορτίο. Θα δούμε πώς το μετράμε.</div></div>
+    </div>
+    <div class="card">
+      <h3>Δύο λέξεις που θα χρησιμοποιούμε</h3>
+      <div class="def"><b class="cP">Πηγή του πεδίου (Q):</b> το φορτίο που δημιουργεί το πεδίο.</div>
+      <div class="def orange"><b class="cF">Υπόθεμα (q):</b> ένα μικρό, θετικό φορτίο που φέρνουμε σε ένα σημείο για να «ανιχνεύσουμε» το πεδίο. Είναι τόσο μικρό, ώστε να μην αλλοιώνει το πεδίο που μελετάμε.</div>
+      <h3 style="margin-top:1rem">Τι θυμόμαστε</h3>
+      <div class="kbox">
+        <span>Νόμος Coulomb: <span class="m">F = k <span class="frac"><span>|Q<sub>1</sub>|·|Q<sub>2</sub>|</span><span>r<sup>2</sup></span></span></span></span>
+        <span><span class="m">k = 9·10<sup>9</sup></span> N·m²/C²</span>
+        <span>1 μC = 10<sup>−6</sup> C</span>
+        <span>1 nC = 10<sup>−9</sup> C</span>
+      </div>
+      <h3 style="margin-top:1rem">Στο τέλος θα μπορείτε να…</h3>
+      <ul class="tight">
+        <li>ορίζετε την ένταση του ηλεκτρικού πεδίου και τη μονάδα της,</li>
+        <li>υπολογίζετε την ένταση του πεδίου σημειακού φορτίου,</li>
+        <li>βρίσκετε την κατεύθυνση της έντασης και της δύναμης,</li>
+        <li>σχεδιάζετε και «διαβάζετε» δυναμικές γραμμές,</li>
+        <li>αναγνωρίζετε ένα ομογενές ηλεκτρικό πεδίο.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 1. ΔΡΑΣΤΗΡΙΟΤΗΤΑ 1 ============ -->
+<section class="step" data-title="1. Ένταση">
+  <h2><span class="tag">Δραστηριότητα 1</span>Το υπόθεμα και ο ορισμός της έντασης</h2>
+  <div class="two">
+    <div class="card">
+      <canvas class="sim" id="sim1"></canvas>
+      <div class="toolbar">
+        <span class="lbl">Υπόθεμα q:</span>
+        <button class="btn sm on" data-q1="1e-9">+1 nC</button>
+        <button class="btn sm" data-q1="2e-9">+2 nC</button>
+        <button class="btn sm" data-q1="3e-9">+3 nC</button>
+      </div>
+      <div class="readout" id="ro1"></div>
+      <div class="legend"><span><i style="background:var(--fcol)"></i>δύναμη F στο υπόθεμα</span><span>Σύρε το μικρό φορτίο q με το δάχτυλο.</span></div>
+    </div>
+    <div class="card">
+      <p>Η πηγή είναι <b class="cP">Q = +10 nC</b>. Τοποθέτησε το υπόθεμα σε απόσταση <b>r = 0,10 m</b> από το Q (ένα τετραγωνάκι = 0,10 m). Άλλαξε την τιμή του q και συμπλήρωσε τον πίνακα.</p>
+      <table class="ws" id="tab1">
+        <tr><th>q (nC)</th><th>F (×10<sup>−6</sup> N)</th><th><span class="frac"><span>F</span><span>q</span></span> (N/C)</th></tr>
+        <tr><td>1</td><td><input data-exp="9" inputmode="decimal"></td><td><input data-exp="9000" inputmode="decimal"></td></tr>
+        <tr><td>2</td><td><input data-exp="18" inputmode="decimal"></td><td><input data-exp="9000" inputmode="decimal"></td></tr>
+        <tr><td>3</td><td><input data-exp="27" inputmode="decimal"></td><td><input data-exp="9000" inputmode="decimal"></td></tr>
+      </table>
+      <div class="toolbar"><button class="btn sm primary" data-check="tab1">Έλεγχος</button><button class="btn sm" data-clear="tab1">Καθαρισμός</button></div>
+      <p class="hint">Θύμηση: 1 nC = 10<sup>−9</sup> C. Για παράδειγμα <span class="m">9·10<sup>−6</sup> / 10<sup>−9</sup> = 9·10<sup>3</sup> = 9000</span></p>
+      <div class="q"><div class="qt"><span class="num">1</span><span>Όταν διπλασιάζεται το q, τι παθαίνει η δύναμη F;</span></div>
+        <div class="choices" data-ans="b"><button data-c="a">μένει ίδια</button><button data-c="b">διπλασιάζεται</button><button data-c="c">υποδιπλασιάζεται</button></div>
+        <div class="fb" hidden>Η F είναι ανάλογη του q.</div></div>
+      <div class="q"><div class="qt"><span class="num">2</span><span>Τι παρατηρείτε για το πηλίκο F/q στο ίδιο σημείο;</span></div>
+        <div class="choices" data-ans="a"><button data-c="a">είναι σταθερό</button><button data-c="b">αυξάνεται με το q</button></div>
+        <div class="fb" hidden>Το F/q δεν εξαρτάται από το υπόθεμα. Περιγράφει το ίδιο το πεδίο σε εκείνο το σημείο.</div></div>
+      <button class="btn sm primary revbtn" data-rev style="margin-left:0">Δείξε τον ορισμό</button>
+      <div class="ans def" hidden style="margin-left:0">
+        <b>Ένταση ηλεκτρικού πεδίου</b> σε ένα σημείο είναι το διανυσματικό μέγεθος που έχει:
+        <div class="formula"><span class="vec">E</span> = <span class="frac"><span><span class="vec">F</span></span><span>q</span></span></div>
+        <ul class="tight">
+          <li><b>μέτρο</b> ίσο με το πηλίκο F/q,</li>
+          <li><b>κατεύθυνση</b> ίδια με τη δύναμη που δέχεται ένα <b>θετικό</b> υπόθεμα,</li>
+          <li><b>μονάδα στο S.I.</b> το <b>1 N/C</b>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. ΔΡΑΣΤΗΡΙΟΤΗΤΑ 2 ============ -->
+<section class="step" data-title="2. Σημειακό φορτίο">
+  <h2><span class="tag">Δραστηριότητα 2</span>Από τι εξαρτάται η ένταση γύρω από ένα σημειακό φορτίο;</h2>
+  <div class="two">
+    <div class="card">
+      <canvas class="sim" id="sim2"></canvas>
+      <div class="toolbar">
+        <span class="lbl">Πηγή Q:</span>
+        <button class="btn sm on" data-q2="1e-8">+10 nC</button>
+        <button class="btn sm" data-q2="2e-8">+20 nC</button>
+      </div>
+      <div class="readout" id="ro2"></div>
+      <div class="legend"><span><i style="background:var(--ecol)"></i>ένταση E στη θέση του υποθέματος (το μήκος δείχνει το μέτρο)</span></div>
+    </div>
+    <div class="card">
+      <p>Μετακίνησε το υπόθεμα στις αποστάσεις του πίνακα και κατέγραψε το μέτρο της έντασης.</p>
+      <table class="ws" id="tab2">
+        <tr><th>Q (nC)</th><th>r (m)</th><th>E (N/C)</th></tr>
+        <tr><td>10</td><td>0,10</td><td><input data-exp="9000" inputmode="decimal"></td></tr>
+        <tr><td>10</td><td>0,20</td><td><input data-exp="2250" inputmode="decimal"></td></tr>
+        <tr><td>10</td><td>0,30</td><td><input data-exp="1000" inputmode="decimal"></td></tr>
+        <tr><td>20</td><td>0,10</td><td><input data-exp="18000" inputmode="decimal"></td></tr>
+      </table>
+      <div class="toolbar"><button class="btn sm primary" data-check="tab2">Έλεγχος</button><button class="btn sm" data-clear="tab2">Καθαρισμός</button></div>
+      <div class="q"><div class="qt"><span class="num">1</span><span>Όταν η απόσταση <b>διπλασιάζεται</b> (από 0,10 m σε 0,20 m), η ένταση…</span></div>
+        <div class="choices" data-ans="c"><button data-c="a">υποδιπλασιάζεται</button><button data-c="b">διπλασιάζεται</button><button data-c="c">υποτετραπλασιάζεται</button></div>
+        <div class="fb" hidden>9000 / 2250 = 4. Η ένταση είναι αντιστρόφως ανάλογη του <b>τετραγώνου</b> της απόστασης.</div></div>
+      <div class="q"><div class="qt"><span class="num">2</span><span>Όταν διπλασιάζεται το φορτίο-πηγή Q, η ένταση στο ίδιο σημείο…</span></div>
+        <div class="choices" data-ans="a"><button data-c="a">διπλασιάζεται</button><button data-c="b">μένει ίδια</button><button data-c="c">τετραπλασιάζεται</button></div>
+        <div class="fb" hidden>Η ένταση είναι ανάλογη του Q.</div></div>
+      <button class="btn sm primary revbtn" data-rev style="margin-left:0">Δείξε τον τύπο</button>
+      <div class="ans def" hidden style="margin-left:0">
+        Από <span class="m">E = F/q</span> και τον νόμο του Coulomb <span class="m">F = k|Q|q/r²</span> προκύπτει:
+        <div class="formula">E = k <span class="frac"><span>|Q|</span><span>r<sup>2</sup></span></span></div>
+        Η ένταση εξαρτάται <b>μόνο</b> από την πηγή Q και την απόσταση r, όχι από το υπόθεμα.<br>
+        <span class="hint">Έλεγχος: <span class="m">E = 9·10<sup>9</sup>·10·10<sup>−9</sup> / 0,1<sup>2</sup> = 90 / 0,01 = 9000 N/C</span> ✔</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. ΔΡΑΣΤΗΡΙΟΤΗΤΑ 3 ============ -->
+<section class="step" data-title="3. Κατεύθυνση">
+  <h2><span class="tag">Δραστηριότητα 3</span>Προς τα πού δείχνουν η ένταση και η δύναμη;</h2>
+  <div class="two">
+    <div class="card">
+      <canvas class="sim" id="sim3"></canvas>
+      <div class="toolbar">
+        <span class="lbl">Πηγή:</span>
+        <button class="btn sm on" data-s3="Q" data-v="1">+Q</button>
+        <button class="btn sm" data-s3="Q" data-v="-1">−Q</button>
+        <span class="sep"></span>
+        <span class="lbl">Φορτίο που φέρνουμε:</span>
+        <button class="btn sm on" data-s3="q" data-v="1">θετικό (+q)</button>
+        <button class="btn sm" data-s3="q" data-v="-1">αρνητικό (−q)</button>
+      </div>
+      <div class="readout" id="ro3"></div>
+      <div class="legend"><span><i style="background:var(--ecol)"></i>ένταση E</span><span><i style="background:var(--fcol)"></i>δύναμη F στο φορτίο</span><span>Σύρε το φορτίο γύρω από την πηγή.</span></div>
+    </div>
+    <div class="card">
+      <p>Δοκίμασε όλους τους συνδυασμούς και διάλεξε τη σωστή απάντηση.</p>
+      <div class="q"><div class="qt"><span class="num">1</span><span>Πηγή <b class="cP">+Q</b>: η ένταση E έχει φορά…</span></div>
+        <div class="choices" data-ans="a"><button data-c="a">αντίθετα από το Q (απομάκρυνση)</button><button data-c="b">προς το Q</button></div></div>
+      <div class="q"><div class="qt"><span class="num">2</span><span>Πηγή <b class="cN">−Q</b>: η ένταση E έχει φορά…</span></div>
+        <div class="choices" data-ans="b"><button data-c="a">αντίθετα από το Q (απομάκρυνση)</button><button data-c="b">προς το Q</button></div></div>
+      <div class="q"><div class="qt"><span class="num">3</span><span>Όταν το φορτίο που φέρνουμε είναι <b>αρνητικό</b>, η δύναμη F σε σχέση με την E έχει…</span></div>
+        <div class="choices" data-ans="b"><button data-c="a">την ίδια φορά</button><button data-c="b">αντίθετη φορά</button></div></div>
+      <div class="q"><div class="qt"><span class="num">4</span><span>Αλλάζει η ένταση E σε ένα σημείο αν αλλάξουμε το πρόσημο του φορτίου που φέρνουμε εκεί;</span></div>
+        <div class="choices" data-ans="b"><button data-c="a">Ναι</button><button data-c="b">Όχι</button></div>
+        <div class="fb" hidden>Η ένταση καθορίζεται από την πηγή. Αλλάζει μόνο η δύναμη στο φορτίο.</div></div>
+      <button class="btn sm primary revbtn" data-rev style="margin-left:0">Δείξε τον κανόνα</button>
+      <div class="ans def green" hidden style="margin-left:0">
+        <ul class="tight">
+          <li>Θετική πηγή: η ένταση «φεύγει» από το φορτίο. Αρνητική πηγή: η ένταση «πηγαίνει» προς το φορτίο.</li>
+          <li><span class="m">q &gt; 0</span>: η <span class="vec">F</span> είναι ομόρροπη με την <span class="vec">E</span>.</li>
+          <li><span class="m">q &lt; 0</span>: η <span class="vec">F</span> είναι αντίρροπη με την <span class="vec">E</span>.</li>
+          <li>Πάντα: <span class="m">F = |q|·E</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. ΔΡΑΣΤΗΡΙΟΤΗΤΑ 4 ============ -->
+<section class="step" data-title="4. Δυναμικές γραμμές">
+  <h2><span class="tag">Δραστηριότητα 4</span>Δυναμικές γραμμές: ο «χάρτης» του πεδίου</h2>
+  <div class="two">
+    <div class="card">
+      <canvas class="sim" id="sim4"></canvas>
+      <div class="toolbar">
+        <span class="lbl">Διάταξη:</span>
+        <button class="btn sm on" data-p4="pos">Ένα +Q</button>
+        <button class="btn sm" data-p4="neg">Ένα −Q</button>
+        <button class="btn sm" data-p4="dip">+Q και −Q</button>
+        <button class="btn sm" data-p4="two">+Q και +Q</button>
+        <button class="btn sm" data-p4="uneq">+2Q και −Q</button>
+        <button class="btn sm" data-p4="plates">Φορτισμένες πλάκες</button>
+      </div>
+      <div class="toolbar">
+        <button class="btn sm on" data-t4="lines">Δυναμικές γραμμές</button>
+        <button class="btn sm" data-t4="vectors">Βελάκια πεδίου</button>
+        <button class="btn sm" data-t4="probe">Υπόθεμα με ένταση</button>
+        <span class="sep"></span>
+        <button class="btn sm" id="pen4">✏️ Στυλό</button>
+        <button class="btn sm" id="clr4">Σβήσε το σχέδιο</button>
+      </div>
+      <div class="readout" id="ro4" hidden></div>
+      <div class="legend"><span>Τα φορτία μετακινούνται με σύρσιμο. Με το <b>Στυλό</b> μπορείτε να σχεδιάσετε τις δικές σας γραμμές.</span></div>
+    </div>
+    <div class="card">
+      <div class="def orange" style="margin-top:0"><b>Πρόβλεψη πρώτα:</b> Διαλέξτε «+Q και −Q», κρύψτε τις δυναμικές γραμμές και ένας μαθητής σχεδιάζει με το στυλό πώς πιστεύει ότι είναι. Μετά εμφανίστε τις και συγκρίνετε.</div>
+      <div class="q"><div class="qt"><span class="num">1</span><span>Ενεργοποιήστε το «Υπόθεμα με ένταση» και μετακινήστε το πάνω σε μια γραμμή. Πώς είναι η ένταση σε σχέση με τη γραμμή;</span></div>
+        <button class="btn sm revbtn" data-rev>Δείξε απάντηση</button>
+        <div class="ans" hidden>Η ένταση είναι <b>εφαπτόμενη</b> στη δυναμική γραμμή σε κάθε σημείο της και έχει τη φορά της γραμμής.</div></div>
+      <div class="q"><div class="qt"><span class="num">2</span><span>Πού είναι πιο πυκνές οι γραμμές; Τι δείχνει αυτό για το μέτρο της έντασης;</span></div>
+        <button class="btn sm revbtn" data-rev>Δείξε απάντηση</button>
+        <div class="ans" hidden>Κοντά στα φορτία. Όπου οι γραμμές είναι <b>πυκνότερες</b>, η ένταση έχει <b>μεγαλύτερο μέτρο</b>. Στο «+2Q και −Q» φεύγουν από το +2Q διπλάσιες γραμμές.</div></div>
+      <div class="q"><div class="qt"><span class="num">3</span><span>Από πού ξεκινούν και πού καταλήγουν οι γραμμές;</span></div>
+        <button class="btn sm revbtn" data-rev>Δείξε απάντηση</button>
+        <div class="ans" hidden><b>Ξεκινούν</b> από θετικά φορτία (ή από το άπειρο) και <b>καταλήγουν</b> σε αρνητικά φορτία (ή στο άπειρο).</div></div>
+      <div class="q"><div class="qt"><span class="num">4</span><span>Μπορούν δύο δυναμικές γραμμές να τέμνονται; Γιατί;</span></div>
+        <button class="btn sm revbtn" data-rev>Δείξε απάντηση</button>
+        <div class="ans" hidden><b>Όχι.</b> Στο σημείο τομής θα υπήρχαν δύο εφαπτόμενες, δηλαδή δύο διαφορετικές κατευθύνσεις της έντασης. Όμως σε κάθε σημείο η ένταση έχει <b>μία</b> κατεύθυνση.</div></div>
+      <div class="q"><div class="qt"><span class="num">5</span><span>Διαλέξτε «Φορτισμένες πλάκες». Πώς είναι οι γραμμές ανάμεσα στις πλάκες; Τι ισχύει για την ένταση εκεί;</span></div>
+        <button class="btn sm revbtn" data-rev>Δείξε απάντηση</button>
+        <div class="ans" hidden>Είναι <b>παράλληλες και ισαπέχουσες</b>. Η ένταση έχει <b>ίδιο μέτρο και ίδια κατεύθυνση</b> σε όλα τα σημεία: είναι ένα <b>ομογενές</b> ηλεκτρικό πεδίο.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. ΔΡΑΣΤΗΡΙΟΤΗΤΑ 5 ============ -->
+<section class="step" data-title="5. Δύο φορτία">
+  <h2><span class="tag">Δραστηριότητα 5</span>Ένταση από δύο φορτία: προσθέτουμε διανύσματα</h2>
+  <div class="two">
+    <div class="card">
+      <canvas class="sim" id="sim5"></canvas>
+      <div class="toolbar">
+        <span class="lbl">Q₂:</span>
+        <button class="btn sm on" data-q5="1">+10 nC</button>
+        <button class="btn sm" data-q5="-1">−10 nC</button>
+        <span class="sep"></span>
+        <button class="btn sm" data-t5="lines">Δυναμικές γραμμές</button>
+        <button class="btn sm" id="mid5">Υπόθεμα στο μέσο Μ</button>
+      </div>
+      <div class="readout" id="ro5"></div>
+      <div class="legend"><span><i style="background:var(--pos);opacity:.7"></i>E₁ από Q₁</span><span><i style="background:#8b5cf6"></i>E₂ από Q₂</span><span><i style="background:var(--ecol)"></i>E<sub>ολ</sub> = E₁ + E₂ (διανυσματικά)</span></div>
+    </div>
+    <div class="card">
+      <p>Q₁ = Q₂ = +10 nC, σε απόσταση 0,60 m. Κάθε φορτίο δημιουργεί τη δική του ένταση. Η συνολική ένταση είναι το <b>διανυσματικό άθροισμα</b>:</p>
+      <div class="formula"><span class="vec">E</span><sub>ολ</sub> = <span class="vec">E</span><sub>1</sub> + <span class="vec">E</span><sub>2</sub></div>
+      <div class="q"><div class="qt"><span class="num">1</span><span>Βάλτε το υπόθεμα στο μέσο Μ. Πόση είναι η συνολική ένταση; Γιατί;</span></div>
+        <button class="btn sm revbtn" data-rev>Δείξε απάντηση</button>
+        <div class="ans" hidden><span class="m">E<sub>ολ</sub> = 0</span>. Οι E₁ και E₂ έχουν ίσα μέτρα (1000 N/C η καθεμία) και αντίθετες κατευθύνσεις, οπότε αλληλοαναιρούνται.</div></div>
+      <div class="q"><div class="qt"><span class="num">2</span><span>Κάντε το Q₂ αρνητικό. Πόση γίνεται τώρα η ένταση στο Μ και προς τα πού δείχνει;</span></div>
+        <button class="btn sm revbtn" data-rev>Δείξε απάντηση</button>
+        <div class="ans" hidden>Τώρα E₁ και E₂ έχουν την ίδια κατεύθυνση (προς το Q₂), άρα <span class="m">E<sub>ολ</sub> = 1000 + 1000 = 2000 N/C</span>, προς το αρνητικό φορτίο.</div></div>
+      <div class="q"><div class="qt"><span class="num">3</span><span>Με Q₂ θετικό, μετακινήστε το υπόθεμα έξω από τη γραμμή των φορτίων (π.χ. πάνω από το Μ). Πώς είναι τώρα η συνολική ένταση;</span></div>
+        <button class="btn sm revbtn" data-rev>Δείξε απάντηση</button>
+        <div class="ans" hidden>Η E<sub>ολ</sub> είναι η διαγώνιος του παραλληλογράμμου των E₁, E₂. Πάνω από το Μ δείχνει κατακόρυφα προς τα πάνω, γιατί οι οριζόντιες συνιστώσες αλληλοαναιρούνται.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. ΑΣΚΗΣΕΙΣ ============ -->
+<section class="step" data-title="6. Ασκήσεις">
+  <h2><span class="tag">Εφαρμογή</span>Λύνουμε ασκήσεις</h2>
+  <p class="hint" style="margin-top:-.4rem">Δίνεται <span class="m">k = 9·10<sup>9</sup></span> N·m²/C². Πρώτα λύνει ένας μαθητής στον πίνακα, μετά ελέγχουμε.</p>
+  <div class="grid2">
+    <div class="card">
+      <p><span class="exnum">Άσκηση 1.</span> Σε ένα σημείο Α ηλεκτρικού πεδίου φέρνουμε φορτίο <span class="m">q = +2 μC</span>. Το φορτίο δέχεται δύναμη μέτρου <span class="m">F = 0,04 N</span> προς τα δεξιά.</p>
+      <p>α) Βρείτε το μέτρο και την κατεύθυνση της έντασης στο Α.<br>β) Αντικαθιστούμε το q με <span class="m">q′ = −4 μC</span>. Πόση δύναμη δέχεται και προς τα πού;<br>γ) Αν απομακρύνουμε το φορτίο από το Α, πόση είναι η ένταση στο Α;</p>
+      <button class="btn sm" data-rev>Υπόδειξη</button>
+      <div class="ans" hidden style="margin-left:0">Ξεκινήστε από τον ορισμό <span class="m">E = F/q</span>. Θυμηθείτε: 1 μC = 10<sup>−6</sup> C.</div>
+      <button class="btn sm primary" data-rev>Λύση</button>
+      <div class="ans" hidden style="margin-left:0">
+        α) <span class="m">E = F/q = 0,04 / (2·10<sup>−6</sup>) = 2·10<sup>4</sup> N/C</span>, προς τα δεξιά (ομόρροπη με την F, αφού q &gt; 0).<br>
+        β) <span class="m">F′ = |q′|·E = 4·10<sup>−6</sup>·2·10<sup>4</sup> = 0,08 N</span>, προς τα <b>αριστερά</b> (q′ &lt; 0).<br>
+        γ) Παραμένει <span class="m">2·10<sup>4</sup> N/C</span> προς τα δεξιά. Η ένταση οφείλεται στην πηγή του πεδίου, όχι στο υπόθεμα.
+      </div>
+    </div>
+    <div class="card">
+      <p><span class="exnum">Άσκηση 2.</span> Σημειακό φορτίο <span class="m">Q = +4 μC</span> βρίσκεται ακίνητο στον αέρα.</p>
+      <p>α) Υπολογίστε την ένταση σε σημείο Α που απέχει <span class="m">r<sub>Α</sub> = 0,3 m</span> από το Q.<br>β) Υπολογίστε την ένταση σε σημείο Β με <span class="m">r<sub>Β</sub> = 0,6 m</span>.<br>γ) Πόσες φορές μεγαλύτερη είναι η E<sub>Α</sub> από την E<sub>Β</sub>;</p>
+      <button class="btn sm" data-rev>Υπόδειξη</button>
+      <div class="ans" hidden style="margin-left:0">Χρησιμοποιήστε <span class="m">E = k|Q|/r²</span>. Προσοχή στο τετράγωνο: 0,3² = 0,09.</div>
+      <button class="btn sm primary" data-rev>Λύση</button>
+      <div class="ans" hidden style="margin-left:0">
+        α) <span class="m">E<sub>Α</sub> = 9·10<sup>9</sup>·4·10<sup>−6</sup> / 0,09 = 36·10<sup>3</sup> / 0,09 = 4·10<sup>5</sup> N/C</span><br>
+        β) <span class="m">E<sub>Β</sub> = 36·10<sup>3</sup> / 0,36 = 10<sup>5</sup> N/C</span><br>
+        γ) <span class="m">E<sub>Α</sub> / E<sub>Β</sub> = 4</span>. Διπλάσια απόσταση δίνει ένταση 4 φορές μικρότερη.
+      </div>
+    </div>
+    <div class="card">
+      <p><span class="exnum">Άσκηση 3.</span> Σε ποια απόσταση από ένα σημειακό φορτίο <span class="m">Q = +2 nC</span> η ένταση του πεδίου έχει μέτρο <span class="m">E = 450 N/C</span>;</p>
+      <button class="btn sm" data-rev>Υπόδειξη</button>
+      <div class="ans" hidden style="margin-left:0">Λύστε τον τύπο <span class="m">E = k|Q|/r²</span> ως προς <span class="m">r²</span>: <span class="m">r² = k|Q|/E</span>.</div>
+      <button class="btn sm primary" data-rev>Λύση</button>
+      <div class="ans" hidden style="margin-left:0">
+        <span class="m">r² = k|Q| / E = 9·10<sup>9</sup>·2·10<sup>−9</sup> / 450 = 18 / 450 = 0,04 m²</span><br>
+        <span class="m">r = 0,2 m</span>
+      </div>
+    </div>
+    <div class="card">
+      <p><span class="exnum">Άσκηση 4.</span> Δύο σημειακά φορτία <span class="m">Q<sub>1</sub> = +4 μC</span> και <span class="m">Q<sub>2</sub> = −4 μC</span> βρίσκονται στα σημεία Α και Β, με <span class="m">ΑΒ = 0,6 m</span>. Βρείτε την ένταση στο μέσο Μ του ΑΒ.</p>
+      <svg class="inl" viewBox="0 0 420 90" width="420">
+        <line x1="40" y1="45" x2="380" y2="45" stroke="#9aa3b5" stroke-width="2"/>
+        <circle cx="40" cy="45" r="16" fill="#d6343c"/><text x="40" y="51" fill="#fff" font-size="20" text-anchor="middle" font-weight="700">+</text>
+        <circle cx="380" cy="45" r="16" fill="#2563eb"/><text x="380" y="51" fill="#fff" font-size="22" text-anchor="middle" font-weight="700">−</text>
+        <circle cx="210" cy="45" r="5" fill="#1d2433"/>
+        <text x="40" y="84" font-size="16" text-anchor="middle">Α (Q₁)</text><text x="380" y="84" font-size="16" text-anchor="middle">Β (Q₂)</text><text x="210" y="84" font-size="16" text-anchor="middle">Μ</text>
+        <g class="ex4arrows" style="display:none">
+          <line x1="210" y1="28" x2="280" y2="28" stroke="#d6343c" stroke-width="4"/><polygon points="290,28 278,21 278,35" fill="#d6343c"/><text x="245" y="20" font-size="15" fill="#d6343c" text-anchor="middle">E₁</text>
+          <line x1="210" y1="62" x2="280" y2="62" stroke="#8b5cf6" stroke-width="4"/><polygon points="290,62 278,55 278,69" fill="#8b5cf6"/><text x="300" y="68" font-size="15" fill="#8b5cf6">E₂</text>
+        </g>
+      </svg>
+      <button class="btn sm" data-rev>Υπόδειξη</button>
+      <div class="ans" hidden style="margin-left:0">Υπολογίστε χωριστά E₁ και E₂ (r = 0,3 m). Σχεδιάστε την κατεύθυνση της καθεμιάς: από το + φεύγει, προς το − πηγαίνει.</div>
+      <button class="btn sm primary" data-rev data-show=".ex4arrows">Λύση</button>
+      <div class="ans" hidden style="margin-left:0">
+        <span class="m">E<sub>1</sub> = E<sub>2</sub> = 9·10<sup>9</sup>·4·10<sup>−6</sup> / 0,3² = 4·10<sup>5</sup> N/C</span><br>
+        Η E₁ δείχνει από το Α προς το Β (απομάκρυνση από το +). Η E₂ δείχνει επίσης προς το Β (προς το −). Είναι ομόρροπες, άρα:<br>
+        <span class="m">E<sub>ολ</sub> = E<sub>1</sub> + E<sub>2</sub> = 8·10<sup>5</sup> N/C</span>, με φορά προς το Β.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. ΣΩΣΤΟ / ΛΑΘΟΣ ============ -->
+<section class="step" data-title="7. Σ ή Λ">
+  <h2><span class="tag">Έλεγχος</span>Σωστό ή Λάθος;</h2>
+  <div class="card">
+    <div id="tf"></div>
+    <div class="toolbar" style="margin-top:.8rem"><span class="score" id="tfscore"></span><span class="sep"></span><button class="btn sm" id="tfreset">Από την αρχή</button></div>
+  </div>
+</section>
+
+<!-- ============ 8. ΣΥΝΟΨΗ ============ -->
+<section class="step" data-title="Σύνοψη">
+  <h2><span class="tag">Σύνοψη</span>Τι μάθαμε σήμερα</h2>
+  <div class="sumgrid">
+    <div class="card"><h3>Ηλεκτρικό πεδίο</h3>Ο χώρος γύρω από ένα φορτίο, όπου κάθε άλλο φορτίο δέχεται ηλεκτρική δύναμη.</div>
+    <div class="card"><h3>Ένταση</h3><div class="formula" style="font-size:1.3rem"><span class="vec">E</span> = <span class="frac"><span><span class="vec">F</span></span><span>q</span></span></div>Διάνυσμα. Μονάδα: 1 N/C. Κατεύθυνση: η δύναμη σε θετικό υπόθεμα.</div>
+    <div class="card"><h3>Σημειακό φορτίο</h3><div class="formula" style="font-size:1.3rem">E = k <span class="frac"><span>|Q|</span><span>r<sup>2</sup></span></span></div>Διπλάσια απόσταση: ¼ της έντασης. Δεν εξαρτάται από το υπόθεμα.</div>
+    <div class="card"><h3>Κατεύθυνση</h3>+Q: η E φεύγει από το φορτίο. −Q: η E πηγαίνει προς το φορτίο.<br>q &gt; 0: F ομόρροπη της E. q &lt; 0: F αντίρροπη της E.</div>
+    <div class="card"><h3>Δυναμικές γραμμές</h3>Η E είναι εφαπτόμενη σε κάθε σημείο τους. Πυκνές γραμμές σημαίνουν μεγάλη ένταση. Ξεκινούν από +, καταλήγουν σε −. Δεν τέμνονται.</div>
+    <div class="card"><h3>Ομογενές πεδίο</h3>Ίδια ένταση (μέτρο και κατεύθυνση) σε όλα τα σημεία. Γραμμές παράλληλες και ισαπέχουσες, όπως ανάμεσα σε δύο φορτισμένες πλάκες.</div>
+  </div>
+  <div class="card" style="margin-top:1rem">
+    <h3>Εισιτήριο εξόδου</h3>
+    <p>Με μία πρόταση: <b>τι μας δείχνει μια δυναμική γραμμή και τι η πυκνότητά τους;</b></p>
+    <textarea placeholder="Γράψτε εδώ την απάντηση της τάξης…"></textarea>
+  </div>
+</section>
+
+</main>
+
+<footer class="navbar">
+  <button class="btn" id="prevBtn">← Προηγούμενο</button>
+  <span class="where" id="where"></span>
+  <button class="btn primary" id="nextBtn">Επόμενο →</button>
+</footer>
+
+<script>
+(function(){
+"use strict";
+/* ---------- helpers ---------- */
+const K = 9e9, PPM = 800, W = 1000, H = 560;      // 1 m = 800 px  ->  1 τετραγωνάκι (80 px) = 0,10 m
+  const GRID = 0.1*PPM;
+const WM = W/PPM, HM = H/PPM;
+const SUP = {'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function sci(x){
+  if(!isFinite(x)||x===0) return '0';
+  let e = Math.floor(Math.log10(Math.abs(x))); let m = x/Math.pow(10,e);
+  m = Math.round(m*10)/10; if(Math.abs(m)>=10){m/=10;e+=1;}
+  return m.toFixed(1).replace('.',',') + '·10' + String(e).split('').map(c=>SUP[c]).join('');
+}
+function grNum(x){
+  if(!isFinite(x)) return '—';
+  if(Math.abs(x)>=1e6) return sci(x);
+  const v = Number(x.toPrecision(3));
+  return v.toLocaleString('el-GR',{maximumFractionDigits:3});
+}
+function dec2(x){ return x.toFixed(2).replace('.',','); }
+function nC(q){ const v=Math.round(q/1e-9); return (v>0?'+':'−')+Math.abs(v)+' nC'; }
+
+/* ---------- simulation ---------- */
+class FieldSim{
+  constructor(canvas, opt){
+    this.c = canvas; this.ctx = canvas.getContext('2d');
+    this.charges = opt.charges || [];
+    this.probe = opt.probe || null;
+    this.mode = opt.mode || 'point';
+    this.plates = opt.plates || null;
+    this.show = Object.assign({grid:true,lines:false,vectors:false,E:true,F:false,parts:false,r:false}, opt.show||{});
+    this.snap = opt.snap!==undefined ? opt.snap : 0.05;
+    this.vecScale = opt.vecScale || 100/9000;   // px per N/C
+    this.vecMax = opt.vecMax || 240;
+    this.dragCharges = !!opt.dragCharges;
+    this.onUpdate = opt.onUpdate || null;
+    this.drawMode = false; this.strokes = []; this.cur = null;
+    this.drag = null; this.linesDirty = true; this.lines = [];
+    this.scale = 1;
+    this._raf = 0;
+    const ro = new ResizeObserver(()=>this.resize()); ro.observe(canvas);
+    canvas.addEventListener('pointerdown', e=>this.down(e));
+    canvas.addEventListener('pointermove', e=>this.move(e));
+    canvas.addEventListener('pointerup', e=>this.up(e));
+    canvas.addEventListener('pointercancel', e=>this.up(e));
+    this.resize();
+  }
+  resize(){
+    const r = this.c.getBoundingClientRect(); if(r.width<10) return;
+    const dpr = window.devicePixelRatio||1;
+    this.c.width = Math.round(r.width*dpr); this.c.height = Math.round(r.width*dpr*H/W);
+    this.scale = this.c.width / W;
+    this.redraw();
+  }
+  redraw(){ if(this._raf) return; this._raf = requestAnimationFrame(()=>{this._raf=0; this.draw();}); }
+  setCharges(ch){ this.charges = ch; this.linesDirty = true; this.redraw(); }
+  /* physics */
+  field(x,y){
+    if(this.mode==='plates'){
+      const p=this.plates;
+      if(x>=p.x1 && x<=p.x2 && y>p.yTop && y<p.yBot) return {x:0,y:p.E0};
+      return {x:0,y:0};
+    }
+    let ex=0, ey=0;
+    for(const ch of this.charges){
+      const dx=x-ch.x, dy=y-ch.y, r2=dx*dx+dy*dy; if(r2<1e-10) continue;
+      const r=Math.sqrt(r2), e=K*ch.q/r2; ex+=e*dx/r; ey+=e*dy/r;
+    }
+    return {x:ex,y:ey};
+  }
+  partField(ch,x,y){
+    const dx=x-ch.x, dy=y-ch.y, r2=dx*dx+dy*dy; if(r2<1e-10) return {x:0,y:0};
+    const r=Math.sqrt(r2), e=K*ch.q/r2; return {x:e*dx/r, y:e*dy/r};
+  }
+  computeLines(){
+    this.lines = []; this.linesDirty = false;
+    if(this.mode!=='point' || !this.charges.length) return;
+    const pos=this.charges.filter(c=>c.q>0), neg=this.charges.filter(c=>c.q<0);
+    const sp=pos.reduce((a,c)=>a+c.q,0), sn=-neg.reduce((a,c)=>a+c.q,0);
+    const fromPos = sp>=sn, seeds = fromPos?pos:neg, sinks = fromPos?neg:pos, sgn = fromPos?1:-1;
+    const self=this;
+    function dir(x,y){ const e=self.field(x,y); const m=Math.hypot(e.x,e.y); if(m===0) return null; return {x:sgn*e.x/m, y:sgn*e.y/m}; }
+    const h=0.006;
+    for(const s of seeds){
+      const n = Math.max(4, Math.round(Math.abs(s.q)/1e-8*8));
+      for(let i=0;i<n;i++){
+        const a=(i+0.5)*2*Math.PI/n;
+        let x=s.x+0.028*Math.cos(a), y=s.y+0.028*Math.sin(a);
+        const pts=[[s.x,s.y],[x,y]]; let prev=null;
+        for(let k=0;k<5000;k++){
+          const k1=dir(x,y); if(!k1) break;
+          const k2=dir(x+h/2*k1.x, y+h/2*k1.y); if(!k2) break;
+          const k3=dir(x+h/2*k2.x, y+h/2*k2.y); if(!k3) break;
+          const k4=dir(x+h*k3.x, y+h*k3.y); if(!k4) break;
+          const dx=(k1.x+2*k2.x+2*k3.x+k4.x)/6, dy=(k1.y+2*k2.y+2*k3.y+k4.y)/6;
+          if(prev && dx*prev.x+dy*prev.y < -0.3) break;   // σημείο μηδενικής έντασης
+          prev={x:dx,y:dy};
+          x+=h*dx; y+=h*dy; pts.push([x,y]);
+          let hit=null; for(const t of sinks){ if(Math.hypot(x-t.x,y-t.y)<0.022){hit=t;break;} }
+          if(hit){ pts.push([hit.x,hit.y]); break; }
+          if(x<-1||x>WM+1||y<-1||y>HM+1) break;
+        }
+        this.lines.push({pts, sgn});
+      }
+    }
+  }
+  /* drawing */
+  arrow(x1,y1,x2,y2,color,w,dash,head){
+    const ctx=this.ctx, L=Math.hypot(x2-x1,y2-y1); if(L<1) return;
+    const ux=(x2-x1)/L, uy=(y2-y1)/L; head = head || Math.min(16, 6+w*2.2);
+    ctx.save(); ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=w; ctx.lineCap='round';
+    if(dash) ctx.setLineDash(dash);
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2-ux*head*0.8, y2-uy*head*0.8); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x2,y2);
+    ctx.lineTo(x2-ux*head-uy*head*0.5, y2-uy*head+ux*head*0.5);
+    ctx.lineTo(x2-ux*head+uy*head*0.5, y2-uy*head-ux*head*0.5); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  label(t,x,y,color,size){ const c=this.ctx; c.save(); c.font=`600 ${size||20}px "Segoe UI",Roboto,Arial,sans-serif`; c.fillStyle=color; c.textAlign='center'; c.textBaseline='middle';
+    c.lineWidth=4; c.strokeStyle='rgba(255,255,255,.9)'; c.strokeText(t,x,y); c.fillText(t,x,y); c.restore(); }
+  draw(){
+    const ctx=this.ctx; ctx.setTransform(this.scale,0,0,this.scale,0,0);
+    ctx.clearRect(0,0,W,H); ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+    if(this.show.grid){
+      ctx.strokeStyle='#edf0f5'; ctx.lineWidth=1; ctx.beginPath();
+      for(let x=0;x<=W;x+=GRID){ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,H);}
+      for(let y=0;y<=H;y+=GRID){ctx.moveTo(0,y+.5);ctx.lineTo(W,y+.5);}
+      ctx.stroke();
+      ctx.fillStyle='#9aa3b5'; ctx.font='15px "Segoe UI",Arial,sans-serif'; ctx.textAlign='left'; ctx.textBaseline='alphabetic'; ctx.fillText('1 τετραγωνάκι = 0,10 m', 10, H-10);
+    }
+    if(this.mode==='plates') this.drawPlates();
+    if(this.show.vectors) this.drawVectorGrid();
+    if(this.show.lines && this.mode==='point'){ if(this.linesDirty) this.computeLines(); this.drawLines(); }
+    // distance line
+    const p=this.probe;
+    if(p && p.visible!==false && this.show.r && this.charges[0]){
+      const s=this.charges[0];
+      ctx.save(); ctx.strokeStyle='#8a93a6'; ctx.setLineDash([6,6]); ctx.lineWidth=2; ctx.beginPath();
+      ctx.moveTo(s.x*PPM,s.y*PPM); ctx.lineTo(p.x*PPM,p.y*PPM); ctx.stroke(); ctx.restore();
+      const r=Math.hypot(p.x-s.x,p.y-s.y);
+      this.label('r = '+dec2(r)+' m',(s.x+p.x)/2*PPM,(s.y+p.y)/2*PPM-22,'#5b6475',19);
+    }
+    for(const ch of this.charges) this.drawCharge(ch);
+    if(p && p.visible!==false) this.drawProbe();
+    // strokes
+    ctx.save(); ctx.strokeStyle='#7c3aed'; ctx.lineWidth=4; ctx.lineCap='round'; ctx.lineJoin='round';
+    for(const s of this.strokes){ if(s.length<2) continue; ctx.beginPath(); ctx.moveTo(s[0][0],s[0][1]); for(const q of s) ctx.lineTo(q[0],q[1]); ctx.stroke(); }
+    ctx.restore();
+    if(this.onUpdate) this.onUpdate(this.info());
+  }
+  drawLines(){
+    const ctx=this.ctx; ctx.save(); ctx.strokeStyle='#4b5563'; ctx.lineWidth=2;
+    for(const L of this.lines){
+      ctx.beginPath(); ctx.moveTo(L.pts[0][0]*PPM,L.pts[0][1]*PPM);
+      for(const q of L.pts) ctx.lineTo(q[0]*PPM,q[1]*PPM); ctx.stroke();
+      // βελάκια κατά μήκος
+      let acc=0, next=0.1;
+      for(let i=1;i<L.pts.length;i++){
+        const a=L.pts[i-1], b=L.pts[i]; acc+=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        if(acc>=next){
+          const x=b[0]*PPM,y=b[1]*PPM; let dx=(b[0]-a[0]),dy=(b[1]-a[1]); const m=Math.hypot(dx,dy)||1; dx/=m; dy/=m;
+          if(L.sgn<0){dx=-dx;dy=-dy;}
+          if(x>0&&x<W&&y>0&&y<H) this.arrow(x-dx*8,y-dy*8,x+dx*6,y+dy*6,'#4b5563',2,null,11);
+          next+=0.2;
+        }
+      }
+    }
+    ctx.restore();
+  }
+  drawVectorGrid(){
+    const Eref = this.mode==='plates'? this.plates.E0 : 2000;
+    for(let gx=30; gx<W; gx+=60) for(let gy=30; gy<H; gy+=60){
+      const x=gx/PPM, y=gy/PPM;
+      if(this.mode==='point' && this.charges.some(c=>Math.hypot(c.x-x,c.y-y)<0.045)) continue;
+      const e=this.field(x,y), m=Math.hypot(e.x,e.y); if(m===0) continue;
+      const a=Math.min(1,Math.sqrt(m/Eref)); if(a<0.06) continue;
+      const ux=e.x/m, uy=e.y/m, L=17;
+      this.ctx.globalAlpha=a; this.arrow(gx-ux*L,gy-uy*L,gx+ux*L,gy+uy*L,'#0f9a52',2.5,null,9); this.ctx.globalAlpha=1;
+    }
+  }
+  drawPlates(){
+    const p=this.plates, ctx=this.ctx, x1=p.x1*PPM, x2=p.x2*PPM, yt=p.yTop*PPM, yb=p.yBot*PPM;
+    if(this.show.lines){
+      const nL=Math.round((p.x2-p.x1)/0.1);
+      for(let j=0;j<nL;j++){
+        const X=(p.x1+0.05+0.1*j)*PPM; ctx.save(); ctx.strokeStyle='#4b5563'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(X,yt+8); ctx.lineTo(X,yb-8); ctx.stroke(); ctx.restore();
+        for(const f of [0.3,0.7]){ const Y=yt+(yb-yt)*f; this.arrow(X,Y-8,X,Y+7,'#4b5563',2,null,11); }
+      }
+    }
+    ctx.fillStyle='#d6343c'; ctx.fillRect(x1,yt-10,x2-x1,14);
+    ctx.fillStyle='#2563eb'; ctx.fillRect(x1,yb-4,x2-x1,14);
+    for(let x=x1+GRID/4;x<x2;x+=GRID/2){ this.label('+',x,yt-26,'#d6343c',26); this.label('−',x,yb+28,'#2563eb',28); }
+  }
+  drawCharge(ch){
+    const ctx=this.ctx, x=ch.x*PPM, y=ch.y*PPM, R=ch.R||19, col=ch.q>0?'#d6343c':'#2563eb';
+    const g=ctx.createRadialGradient(x-R*.35,y-R*.35,R*.2,x,y,R);
+    g.addColorStop(0, ch.q>0?'#ff8a8f':'#7aa7ff'); g.addColorStop(1,col);
+    ctx.beginPath(); ctx.arc(x,y,R,0,2*Math.PI); ctx.fillStyle=g; ctx.fill();
+    ctx.fillStyle='#fff'; ctx.font=`700 ${R*1.35}px Arial,sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(ch.q>0?'+':'−', x, y+1);
+    this.label((ch.name||'Q')+' = '+nC(ch.q), x, y+R+18, col, 17);
+  }
+  drawProbe(){
+    const p=this.probe, x=p.x*PPM, y=p.y*PPM, E=this.field(p.x,p.y), m=Math.hypot(E.x,E.y);
+    const ux=m?E.x/m:0, uy=m?E.y/m:0;
+    if(this.show.parts && this.mode==='point'){
+      const cols=['rgba(214,52,60,.8)','#8b5cf6'];
+      this.charges.forEach((ch,i)=>{ const e=this.partField(ch,p.x,p.y), mm=Math.hypot(e.x,e.y); if(!mm) return;
+        const L=Math.min(this.vecMax,mm*this.vecScale);
+        this.arrow(x,y,x+e.x/mm*L,y+e.y/mm*L,cols[i%2],4,[9,6]);
+        this.label('E'+(i===0?'₁':'₂'), x+e.x/mm*(L+22), y+e.y/mm*(L+22), cols[i%2], 18); });
+    }
+    if(this.show.F && m){
+      const Fm=Math.abs(p.q)*m, s=Math.sign(p.q), L=Math.min(this.vecMax, m*this.vecScale*Math.abs(p.q)/1e-9);
+      this.arrow(x,y,x+s*ux*L,y+s*uy*L,'#e8710a',8);
+      this.label('F', x+s*ux*(L+20)+uy*14, y+s*uy*(L+20)-ux*14, '#e8710a', 20);
+    }
+    if(this.show.E && m){
+      const L=Math.min(this.vecMax, m*this.vecScale);
+      this.arrow(x,y,x+ux*L,y+uy*L,'#0f9a52',4.5);
+      this.label(this.show.parts?'Eολ':'E', x+ux*(L+20)-uy*14, y+uy*(L+20)+ux*14, '#0f9a52', 20);
+    }
+    const ctx=this.ctx, R=11, neg=p.q<0;
+    ctx.beginPath(); ctx.arc(x,y,R,0,2*Math.PI); ctx.fillStyle=neg?'#93b4ff':'#ffb0b3'; ctx.fill();
+    ctx.lineWidth=2.5; ctx.strokeStyle=neg?'#2563eb':'#d6343c'; ctx.stroke();
+    ctx.fillStyle=neg?'#1d4ed8':'#b91c1c'; ctx.font='700 16px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(neg?'−':'+',x,y+1);
+    if(this.show.qlabel!==false) this.label('q', x, y+28, '#5b6475', 18);
+  }
+  info(){
+    const p=this.probe; if(!p) return {};
+    const E=this.field(p.x,p.y), Em=Math.hypot(E.x,E.y);
+    const o={E:Em, F:Math.abs(p.q)*Em, q:p.q, probe:p};
+    if(this.charges[0]) o.r=Math.hypot(p.x-this.charges[0].x,p.y-this.charges[0].y);
+    if(this.show.parts) o.parts=this.charges.map(ch=>{const e=this.partField(ch,p.x,p.y); return Math.hypot(e.x,e.y);});
+    return o;
+  }
+  /* pointer */
+  pt(e){ const r=this.c.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width*W, y:(e.clientY-r.top)/r.height*H}; }
+  down(e){
+    const P=this.pt(e); this.c.setPointerCapture(e.pointerId);
+    if(this.drawMode){ this.cur=[[P.x,P.y]]; this.strokes.push(this.cur); return; }
+    const p=this.probe;
+    if(p && p.visible!==false && Math.hypot(p.x*PPM-P.x,p.y*PPM-P.y)<34){ this.drag={t:p,probe:true}; }
+    else if(this.dragCharges){ for(const ch of this.charges){ if(Math.hypot(ch.x*PPM-P.x,ch.y*PPM-P.y)<34){ this.drag={t:ch,probe:false}; break; } } }
+    else if(p && p.visible!==false){ this.drag={t:p,probe:true}; this.move(e); }  // άγγιγμα οπουδήποτε μετακινεί το υπόθεμα
+    if(this.drag) this.c.style.cursor='grabbing';
+  }
+  move(e){
+    const P=this.pt(e);
+    if(this.drawMode){ if(this.cur){ this.cur.push([P.x,P.y]); this.redraw(); } return; }
+    if(!this.drag) return;
+    let x=Math.max(0.03,Math.min(WM-0.03,P.x/PPM)), y=Math.max(0.03,Math.min(HM-0.03,P.y/PPM));
+    if(this.snap){ x=Math.round(x/this.snap)*this.snap; y=Math.round(y/this.snap)*this.snap; }
+    const t=this.drag.t;
+    // όχι πάνω σε άλλο φορτίο
+    const others=this.charges.filter(c=>c!==t);
+    if(others.some(c=>Math.hypot(c.x-x,c.y-y)<0.04)) return;
+    if(!this.drag.probe && this.probe && Math.hypot(this.probe.x-x,this.probe.y-y)<0.04) return;
+    if(t.x!==x||t.y!==y){ t.x=x; t.y=y; if(!this.drag.probe) this.linesDirty=true; this.redraw(); }
+  }
+  up(e){ this.drag=null; this.cur=null; this.c.style.cursor=''; }
+}
+
+/* ---------- UI helpers ---------- */
+function group(sel, cb){
+  const bs=[...document.querySelectorAll(sel)];
+  bs.forEach(b=>b.addEventListener('click',()=>{ bs.forEach(x=>x.classList.remove('on')); b.classList.add('on'); cb(b); }));
+}
+function groupBy(attr, cb){ // ομάδες ανά τιμή του attr
+  const bs=[...document.querySelectorAll('['+attr+']')];
+  bs.forEach(b=>b.addEventListener('click',()=>{ const k=b.getAttribute(attr); bs.filter(x=>x.getAttribute(attr)===k).forEach(x=>x.classList.remove('on')); b.classList.add('on'); cb(k,b); }));
+}
+
+/* ---------- SIM 1 ---------- */
+const sim1=new FieldSim(document.getElementById('sim1'),{
+  charges:[{x:0.3,y:0.35,q:1e-8}], probe:{x:0.4,y:0.35,q:1e-9},
+  show:{E:false,F:true,r:true},
+  onUpdate:i=>{ document.getElementById('ro1').innerHTML=
+    `<span>q = <b>${nC(i.q)}</b></span><span>r = <b>${dec2(i.r)} m</b></span><span class="cF">F = <b>${grNum(i.F/1e-6)}·10⁻⁶ N</b></span>`; }
+});
+group('[data-q1]', b=>{ sim1.probe.q=parseFloat(b.dataset.q1); sim1.redraw(); });
+
+/* ---------- SIM 2 ---------- */
+const sim2=new FieldSim(document.getElementById('sim2'),{
+  charges:[{x:0.3,y:0.35,q:1e-8}], probe:{x:0.4,y:0.35,q:1e-9},
+  show:{E:true,F:false,r:true},
+  onUpdate:i=>{ document.getElementById('ro2').innerHTML=
+    `<span>Q = <b>${nC(sim2.charges[0].q)}</b></span><span>r = <b>${dec2(i.r)} m</b></span><span class="cE">E = <b>${grNum(i.E)} N/C</b></span>`; }
+});
+group('[data-q2]', b=>{ sim2.charges[0].q=parseFloat(b.dataset.q2); sim2.redraw(); });
+
+/* ---------- SIM 3 ---------- */
+const sim3=new FieldSim(document.getElementById('sim3'),{
+  charges:[{x:0.6,y:0.35,q:1e-8}], probe:{x:0.8,y:0.25,q:1e-9},
+  show:{E:true,F:true,r:false,vectors:false}, vecScale:100/2000, vecMax:200,
+  onUpdate:i=>{ document.getElementById('ro3').innerHTML=
+    `<span>Πηγή: <b class="${sim3.charges[0].q>0?'cP':'cN'}">${nC(sim3.charges[0].q)}</b></span><span>Φορτίο: <b>${nC(i.q)}</b></span><span class="cE">E = <b>${grNum(i.E)} N/C</b></span><span class="cF">F = <b>${sci(i.F)} N</b></span>`; }
+});
+groupBy('data-s3',(k,b)=>{ const v=parseFloat(b.dataset.v); if(k==='Q') sim3.charges[0].q=v*1e-8; else sim3.probe.q=v*1e-9; sim3.redraw(); });
+
+/* ---------- SIM 4 ---------- */
+const presets4={
+  pos:  ()=>({mode:'point',ch:[{x:0.6,y:0.35,q:1e-8}]}),
+  neg:  ()=>({mode:'point',ch:[{x:0.6,y:0.35,q:-1e-8}]}),
+  dip:  ()=>({mode:'point',ch:[{x:0.4,y:0.35,q:1e-8},{x:0.85,y:0.35,q:-1e-8}]}),
+  two:  ()=>({mode:'point',ch:[{x:0.4,y:0.35,q:1e-8},{x:0.85,y:0.35,q:1e-8}]}),
+  uneq: ()=>({mode:'point',ch:[{x:0.4,y:0.35,q:2e-8,R:23},{x:0.85,y:0.35,q:-1e-8}]}),
+  plates:()=>({mode:'plates',ch:[]})
+};
+const sim4=new FieldSim(document.getElementById('sim4'),{
+  charges:presets4.pos().ch, probe:{x:0.8,y:0.2,q:1e-9,visible:false},
+  show:{lines:true,E:true,qlabel:false}, dragCharges:true, snap:0.05, vecScale:100/3000, vecMax:150,
+  plates:{x1:0.15,x2:1.1,yTop:0.12,yBot:0.58,E0:5000},
+  onUpdate:i=>{ const ro=document.getElementById('ro4'); if(sim4.probe.visible===false){ro.hidden=true;return;} ro.hidden=false;
+    ro.innerHTML=`<span class="cE">Ένταση στο υπόθεμα: E = <b>${grNum(i.E)} N/C</b></span>`; }
+});
+group('[data-p4]', b=>{ const pr=presets4[b.dataset.p4](); sim4.mode=pr.mode; sim4.setCharges(pr.ch);
+  if(pr.mode==='plates'){ sim4.probe.x=0.6; sim4.probe.y=0.3; sim4.vecScale=100/5000; } else { sim4.vecScale=100/3000; sim4.probe.x=0.65; sim4.probe.y=0.15; }
+  sim4.strokes=[]; sim4.redraw(); });
+document.querySelectorAll('[data-t4]').forEach(b=>b.addEventListener('click',()=>{
+  const k=b.dataset.t4; b.classList.toggle('on'); const on=b.classList.contains('on');
+  if(k==='probe') sim4.probe.visible=on; else sim4.show[k]=on; sim4.redraw(); }));
+const pen4=document.getElementById('pen4');
+pen4.addEventListener('click',()=>{ sim4.drawMode=!sim4.drawMode; pen4.classList.toggle('on',sim4.drawMode); sim4.c.classList.toggle('pen',sim4.drawMode); });
+document.getElementById('clr4').addEventListener('click',()=>{ sim4.strokes=[]; sim4.redraw(); });
+
+/* ---------- SIM 5 ---------- */
+const sim5=new FieldSim(document.getElementById('sim5'),{
+  charges:[{x:0.3,y:0.4,q:1e-8,name:'Q₁'},{x:0.9,y:0.4,q:1e-8,name:'Q₂'}], probe:{x:0.6,y:0.2,q:1e-9},
+  show:{E:true,parts:true,lines:false}, dragCharges:true, vecScale:70/1000, vecMax:230,
+  onUpdate:i=>{ document.getElementById('ro5').innerHTML=
+    `<span style="color:#d6343c">E₁ = <b>${grNum(i.parts[0])} N/C</b></span><span style="color:#8b5cf6">E₂ = <b>${grNum(i.parts[1])} N/C</b></span><span class="cE">E<sub>ολ</sub> = <b>${grNum(i.E<1e-6?0:i.E)} N/C</b></span>`; }
+});
+group('[data-q5]', b=>{ sim5.charges[1].q=parseFloat(b.dataset.q5)*1e-8; sim5.linesDirty=true; sim5.redraw(); });
+document.querySelector('[data-t5]').addEventListener('click',e=>{ const b=e.currentTarget; b.classList.toggle('on'); sim5.show.lines=b.classList.contains('on'); sim5.redraw(); });
+document.getElementById('mid5').addEventListener('click',()=>{ const a=sim5.charges[0], c=sim5.charges[1];
+  let x=(a.x+c.x)/2, y=(a.y+c.y)/2; x=Math.round(x/0.05)*0.05; y=Math.round(y/0.05)*0.05; sim5.probe.x=x; sim5.probe.y=y; sim5.redraw(); });
+
+/* ---------- πίνακες ---------- */
+function parseNum(s){
+  s=String(s).trim().replace(/\s/g,''); if(!s) return NaN;
+  if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s=s.replace(/\./g,'');
+  s=s.replace(',', '.').replace(/[·x×*]10\^?/i,'e').replace(/[⁻]/g,'-');
+  return Number(s);
+}
+document.querySelectorAll('[data-check]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#'+b.dataset.check+' input').forEach(inp=>{
+    inp.classList.remove('ok','bad'); if(!inp.value.trim()) return;
+    const v=parseNum(inp.value), ex=parseFloat(inp.dataset.exp);
+    inp.classList.add(Math.abs(v-ex)<=0.03*Math.abs(ex)?'ok':'bad'); });
+}));
+document.querySelectorAll('[data-clear]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#'+b.dataset.clear+' input').forEach(inp=>{inp.value='';inp.classList.remove('ok','bad');}); }));
+
+/* ---------- reveal ---------- */
+document.querySelectorAll('[data-rev]').forEach(b=>{
+  const lbl=b.textContent;
+  b.addEventListener('click',()=>{
+    let n=b.nextElementSibling; while(n && !n.classList.contains('ans')) n=n.nextElementSibling; if(!n) return;
+    n.hidden=!n.hidden; b.textContent=n.hidden?lbl:'Απόκρυψη';
+    if(b.dataset.show){ const t=b.closest('.card').querySelector(b.dataset.show); if(t) t.style.display=n.hidden?'none':''; }
+  });
+});
+
+/* ---------- επιλογές ---------- */
+document.querySelectorAll('.choices').forEach(box=>{
+  const ans=box.dataset.ans;
+  box.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+    if(b.dataset.c===ans){ box.querySelectorAll('button').forEach(x=>x.classList.remove('wrong')); b.classList.add('right');
+      const fb=box.nextElementSibling; if(fb && fb.classList.contains('fb')) fb.hidden=false; }
+    else b.classList.add('wrong');
+  }));
+});
+
+/* ---------- Σωστό / Λάθος ---------- */
+const TF=[
+  ['Η ένταση του πεδίου σε ένα σημείο εξαρτάται από το φορτίο του υποθέματος που φέρνουμε εκεί.',false,'Η ένταση εξαρτάται μόνο από την πηγή του πεδίου και τη θέση. Αν αλλάξει το q, αλλάζει η F, αλλά το πηλίκο F/q μένει ίδιο.'],
+  ['Μονάδα της έντασης του ηλεκτρικού πεδίου στο S.I. είναι το 1 N/C.',true,'Από τον ορισμό E = F/q: N διά C.'],
+  ['Σε ένα αρνητικό φορτίο, η ηλεκτρική δύναμη έχει αντίθετη φορά από την ένταση του πεδίου.',true,'Για q < 0 η F είναι αντίρροπη της E.'],
+  ['Αν διπλασιάσουμε την απόσταση από ένα σημειακό φορτίο, η ένταση υποδιπλασιάζεται.',false,'Υποτετραπλασιάζεται, αφού E = k|Q|/r².'],
+  ['Δύο δυναμικές γραμμές μπορεί να τέμνονται σε ένα σημείο.',false,'Τότε η ένταση θα είχε δύο κατευθύνσεις στο ίδιο σημείο.'],
+  ['Όπου οι δυναμικές γραμμές είναι πυκνότερες, η ένταση έχει μεγαλύτερο μέτρο.',true,'Η πυκνότητα των γραμμών δείχνει το μέτρο της έντασης.'],
+  ['Οι δυναμικές γραμμές ξεκινούν από αρνητικά φορτία και καταλήγουν σε θετικά.',false,'Το αντίθετο: ξεκινούν από θετικά και καταλήγουν σε αρνητικά.'],
+  ['Σε ομογενές ηλεκτρικό πεδίο οι δυναμικές γραμμές είναι παράλληλες και ισαπέχουσες.',true,'Η ένταση είναι ίδια παντού, π.χ. ανάμεσα σε δύο αντίθετα φορτισμένες πλάκες.'],
+  ['Η ένταση του πεδίου ενός θετικού σημειακού φορτίου «δείχνει» προς το φορτίο.',false,'Δείχνει αντίθετα από το φορτίο (απομάκρυνση). Προς το φορτίο δείχνει όταν η πηγή είναι αρνητική.']
+];
+const tfBox=document.getElementById('tf'), tfScore=document.getElementById('tfscore');
+let tfState=[];
+function renderTF(){
+  tfState=TF.map(()=>null); tfBox.innerHTML='';
+  TF.forEach((t,i)=>{
+    const row=document.createElement('div'); row.className='tf-row';
+    row.innerHTML=`<span class="n">${i+1}.</span><span>${t[0]}</span><span class="bt"><button data-v="1">Σ</button><button data-v="0">Λ</button></span><span class="ex" hidden></span>`;
+    row.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+      if(tfState[i]!==null) return;
+      const v=b.dataset.v==='1', ok=v===t[1]; tfState[i]=ok;
+      b.classList.add(ok?'right':'wrong');
+      if(!ok) row.querySelector(`button[data-v="${t[1]?1:0}"]`).classList.add('right');
+      const ex=row.querySelector('.ex'); ex.hidden=false; ex.innerHTML=(t[1]?'<b>Σωστό.</b> ':'<b>Λάθος.</b> ')+t[2];
+      updScore();
+    }));
+    tfBox.appendChild(row);
+  });
+  updScore();
+}
+function updScore(){ const a=tfState.filter(x=>x!==null).length, c=tfState.filter(x=>x).length; tfScore.textContent=`Σωστές: ${c} / ${a}  (σύνολο ${TF.length})`; }
+document.getElementById('tfreset').addEventListener('click',renderTF);
+renderTF();
+
+/* ---------- πλοήγηση ---------- */
+const steps=[...document.querySelectorAll('section.step')], nav=document.getElementById('stepnav');
+let cur=0;
+steps.forEach((s,i)=>{ const b=document.createElement('button'); b.textContent=s.dataset.title; b.addEventListener('click',()=>go(i)); nav.appendChild(b); });
+function go(i){
+  cur=Math.max(0,Math.min(steps.length-1,i));
+  steps.forEach((s,j)=>s.classList.toggle('active',j===cur));
+  [...nav.children].forEach((b,j)=>{ b.classList.toggle('active',j===cur); if(j<cur) b.classList.add('done'); });
+  document.getElementById('prevBtn').disabled=cur===0; document.getElementById('nextBtn').disabled=cur===steps.length-1;
+  document.getElementById('prevBtn').style.visibility=cur===0?'hidden':'visible';
+  document.getElementById('nextBtn').style.visibility=cur===steps.length-1?'hidden':'visible';
+  document.getElementById('where').textContent=`Βήμα ${cur+1} από ${steps.length}`;
+  window.scrollTo(0,0);
+  [sim1,sim2,sim3,sim4,sim5].forEach(s=>s.resize());
+}
+document.getElementById('prevBtn').addEventListener('click',()=>go(cur-1));
+document.getElementById('nextBtn').addEventListener('click',()=>go(cur+1));
+document.addEventListener('keydown',e=>{ if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if(e.key==='ArrowRight'||e.key==='PageDown') go(cur+1); if(e.key==='ArrowLeft'||e.key==='PageUp') go(cur-1); });
+let fs=20; const setFs=()=>{document.documentElement.style.setProperty('--fs',fs+'px');};
+document.getElementById('fsPlus').addEventListener('click',()=>{fs=Math.min(30,fs+2);setFs();});
+document.getElementById('fsMinus').addEventListener('click',()=>{fs=Math.max(14,fs-2);setFs();});
+document.getElementById('fullBtn').addEventListener('click',()=>{ if(!document.fullscreenElement) document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen(); else document.exitFullscreen(); });
+go(0);
+})();
+</script>
+</body>
+</html>
