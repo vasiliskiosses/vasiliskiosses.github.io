@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Η έννοια της επιτάχυνσης · Φύλλο εργασίας</title>
+<style>
+:root{
+  --fs:20px;
+  --vcol:#2563eb; --acol:#dc2626; --ok:#16a34a; --tg:#ea7a0c;
+  --ink:#1d2433; --muted:#5b6475; --bg:#eef1f6; --card:#fff; --line:#dde2ea;
+  --accent:#0f766e; --accent-soft:#e6f6f4; --head:#163a3a;
+}
+*{box-sizing:border-box}
+html{font-size:var(--fs)}
+body{margin:0;font-family:"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.45}
+header{position:sticky;top:0;z-index:20;background:var(--head);color:#fff;padding:.45rem 1rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+header .ttl h1{font-size:1rem;margin:0;font-weight:650}
+header .ttl .sub{font-size:.68rem;opacity:.8}
+nav.steps{display:flex;gap:.3rem;flex-wrap:wrap;margin-left:auto}
+nav.steps button{border:none;border-radius:999px;padding:.3rem .7rem;font-size:.72rem;background:rgba(255,255,255,.12);color:#fff;min-height:2rem}
+nav.steps button.active{background:#fff;color:var(--head);font-weight:700}
+nav.steps button.done{background:rgba(255,255,255,.28)}
+.hdr-tools{display:flex;gap:.3rem}
+.hdr-tools button{border:none;border-radius:8px;background:rgba(255,255,255,.15);color:#fff;font-size:.75rem;padding:.3rem .6rem;min-height:2rem}
+main{max-width:1450px;margin:0 auto;padding:1rem 1.2rem 6rem}
+section.step{display:none;animation:fade .25s ease}
+section.step.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h2{font-size:1.45rem;margin:.2rem 0 .7rem;color:var(--head)}
+h2 .tag{display:inline-block;font-size:.7rem;vertical-align:middle;background:var(--accent);color:#fff;border-radius:999px;padding:.15rem .6rem;margin-right:.5rem;position:relative;top:-.15rem}
+h3{font-size:1.05rem;margin:.2rem 0 .5rem;color:var(--head)}
+.card{background:var(--card);border-radius:14px;padding:1rem 1.25rem;box-shadow:0 1px 3px rgba(0,0,0,.07);margin-bottom:1rem}
+.two{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1rem;align-items:start}
+.two>.card{margin-bottom:0}
+@media (max-width:1050px){.two{grid-template-columns:1fr}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+canvas.cv{width:100%;display:block;border-radius:10px;border:1px solid var(--line);background:#fff;touch-action:none}
+button{font:inherit;cursor:pointer}
+.btn{border:none;background:#e6e9f2;color:var(--ink);padding:.4rem .85rem;border-radius:10px;font-size:.85rem;min-height:2.4rem;transition:background .15s}
+.btn:hover{background:#d9deea}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.on{background:var(--head);color:#fff}
+.btn.sm{font-size:.78rem;min-height:2rem;padding:.25rem .65rem}
+.btn:disabled{opacity:.45;cursor:default}
+.toolbar{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0 0;align-items:center}
+.toolbar .lbl{font-size:.8rem;color:var(--muted);margin-right:.2rem}
+.toolbar .sep{width:1px;height:1.8rem;background:var(--line);margin:0 .3rem}
+.dash{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:.6rem}
+.dash .g{flex:1 1 9rem;background:#10202a;color:#d6f5ef;border-radius:12px;padding:.45rem .8rem;font-variant-numeric:tabular-nums}
+.dash .g small{display:block;font-size:.7rem;color:#8fb8b0;text-transform:uppercase;letter-spacing:.04em}
+.dash .g b{font-size:1.55rem;font-family:"Consolas","DejaVu Sans Mono",monospace}
+.dash .g span.u{font-size:.85rem;color:#8fb8b0;margin-left:.2rem}
+.cV{color:var(--vcol)} .cA{color:var(--acol)}
+table.ws{border-collapse:collapse;width:100%;font-size:.92rem;margin:.4rem 0}
+table.ws th,table.ws td{border:1px solid var(--line);padding:.35rem .4rem;text-align:center}
+table.ws th{background:#f3f5fa;font-weight:600}
+table.ws input,.inl-in{width:100%;max-width:6.5rem;font:inherit;padding:.28rem;border:2px solid #cfd5e1;border-radius:8px;text-align:center}
+.inl-in{width:5.5rem;display:inline-block}
+input.ok{border-color:#16a34a!important;background:#ecfdf3}
+input.bad{border-color:#dc2626!important;background:#fef2f2}
+.def{border-left:6px solid var(--accent);background:var(--accent-soft);border-radius:10px;padding:.7rem 1rem;margin:.6rem 0}
+.def.blue{border-color:var(--vcol);background:#eef4ff}
+.def.red{border-color:var(--acol);background:#fff1f1}
+.def.orange{border-color:var(--tg);background:#fff4e8}
+.formula{font-size:1.55rem;text-align:center;font-family:"Cambria Math","Cambria","Times New Roman",serif;margin:.4rem 0}
+.m{white-space:nowrap}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;line-height:1.15}
+.frac>span:first-child{border-bottom:2px solid currentColor;padding:0 .2em}
+.frac>span:last-child{padding:0 .2em}
+.vec{position:relative;display:inline-block}
+.vec::after{content:"";position:absolute;left:8%;right:2%;top:-.08em;height:.14em;border-top:.09em solid currentColor}
+.vec::before{content:"";position:absolute;right:-.02em;top:-.2em;border-left:.28em solid currentColor;border-top:.16em solid transparent;border-bottom:.16em solid transparent}
+.q{margin:.7rem 0}
+.q .num{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;border-radius:50%;width:1.55rem;height:1.55rem;font-size:.8rem;margin-right:.45rem;font-weight:700;flex:none}
+.q .qt{display:flex;align-items:flex-start}
+.ans{margin:.4rem 0 0 2rem;background:#f1fbf5;border:1px dashed #86d1a6;border-radius:10px;padding:.5rem .8rem}
+.revbtn{margin:.35rem 0 0 2rem}
+.choices{display:flex;flex-wrap:wrap;gap:.4rem;margin:.35rem 0 0 2rem}
+.choices button{border:2px solid #cfd5e1;background:#fff;border-radius:10px;padding:.35rem .8rem;font-size:.88rem;min-height:2.3rem}
+.choices button.right{border-color:#16a34a;background:#ecfdf3;font-weight:600}
+.choices button.wrong{border-color:#dc2626;background:#fef2f2;text-decoration:line-through}
+.fb{margin:.3rem 0 0 2rem;font-size:.88rem;color:var(--muted)}
+.inrow{margin:.35rem 0 0 2rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+ul.tight{margin:.3rem 0;padding-left:1.3rem} ul.tight li{margin:.2rem 0}
+.hint{font-size:.85rem;color:var(--muted)}
+.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.8rem;color:var(--muted);margin-top:.4rem}
+.legend i{display:inline-block;width:1.4rem;height:.25rem;border-radius:2px;vertical-align:middle;margin-right:.3rem}
+.big-q{font-size:1.2rem;font-weight:600}
+.tf-row{display:grid;grid-template-columns:2rem minmax(0,1fr) auto;gap:.6rem;align-items:center;padding:.55rem 0;border-bottom:1px solid var(--line)}
+.tf-row .n{font-weight:700;color:var(--accent)}
+.tf-row .bt button{border:2px solid #cfd5e1;background:#fff;border-radius:10px;width:3.2rem;min-height:2.4rem;font-weight:700;margin-left:.3rem}
+.tf-row .bt button.right{border-color:#16a34a;background:#ecfdf3}
+.tf-row .bt button.wrong{border-color:#dc2626;background:#fef2f2}
+.tf-row .ex{grid-column:2 / 4;font-size:.85rem;color:var(--muted)}
+.score{font-size:1.1rem;font-weight:700}
+.sumgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:.8rem}
+.sumgrid .card{margin:0;border-top:5px solid var(--accent)}
+footer.navbar{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:.5rem 1rem;background:rgba(255,255,255,.95);border-top:1px solid var(--line);z-index:20}
+footer.navbar .btn{font-size:1rem;min-height:2.8rem;padding:.4rem 1.4rem}
+footer .where{font-size:.8rem;color:var(--muted)}
+textarea{width:100%;font:inherit;font-size:.95rem;border:2px solid #cfd5e1;border-radius:10px;padding:.5rem;min-height:4.5rem}
+.exnum{font-weight:700;color:var(--accent)}
+.kbox{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;font-size:.92rem}
+.slider{display:grid;grid-template-columns:2.6rem minmax(0,1fr) auto;grid-template-areas:"lab lab val" "m r p";gap:.3rem .5rem;align-items:center;margin:.5rem 0}
+.slider label{grid-area:lab;font-weight:600}
+.slider input[type=range]{grid-area:r;width:100%;height:2.2rem;accent-color:var(--accent)}
+.slider .pm:first-of-type{grid-area:m} .slider .pm:last-of-type{grid-area:p;justify-self:end}
+.slider .val{grid-area:val;text-align:right;font-variant-numeric:tabular-nums;font-weight:700;font-size:1.05rem;white-space:nowrap}
+.slider .pm{width:2.6rem;min-height:2.4rem;padding:0;font-size:1.1rem;font-weight:700}
+.goal{font-size:1rem;font-weight:600;padding:.5rem .8rem;border-radius:10px;background:#fff4e8;border:2px dashed var(--tg);margin-top:.6rem}
+.goal.win{background:#ecfdf3;border-color:#16a34a;border-style:solid}
+.race{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:.6rem 0}
+.race>div{border-radius:12px;padding:.6rem .8rem;background:#f6f7fb;border:1px solid var(--line)}
+.race .em{font-size:2rem}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="ttl">
+    <h1>Η έννοια της επιτάχυνσης</h1>
+    <div class="sub">Φυσική Α΄ Λυκείου · Ευθύγραμμη κίνηση · Φύλλο εργασίας για τον διαδραστικό πίνακα</div>
+  </div>
+  <nav class="steps" id="stepnav"></nav>
+  <div class="hdr-tools">
+    <button id="fsMinus" title="Μικρότερα γράμματα">A−</button>
+    <button id="fsPlus" title="Μεγαλύτερα γράμματα">A+</button>
+    <button id="fullBtn" title="Πλήρης οθόνη">⛶</button>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ 0. ΞΕΚΙΝΑΜΕ ============ -->
+<section class="step" data-title="Ξεκινάμε">
+  <h2><span class="tag">Αφόρμηση</span>Ποιος «επιταχύνει» περισσότερο;</h2>
+  <div class="two">
+    <div class="card">
+      <p class="big-q">Στο ίδιο φανάρι ένα σπορ αυτοκίνητο και ένα λεωφορείο ξεκινούν μαζί, όταν ανάβει πράσινο. Και τα δύο φτάνουν τα <u>54 km/h</u>.</p>
+      <div class="race">
+        <div><div class="em">🏎️</div><b>Σπορ αυτοκίνητο</b><br>0 → 54 km/h σε <b>3 s</b></div>
+        <div><div class="em">🚌</div><b>Λεωφορείο</b><br>0 → 54 km/h σε <b>12 s</b></div>
+      </div>
+      <div class="q"><div class="qt"><span class="num">1</span><span>Ποιο όχημα έχει μεγαλύτερη ταχύτητα στο τέλος;</span></div>
+        <div class="choices" data-ans="c"><button data-c="a">το αυτοκίνητο</button><button data-c="b">το λεωφορείο</button><button data-c="c">έχουν την ίδια</button></div>
+        <div class="fb" hidden>Και τα δύο φτάνουν τα 54 km/h.</div></div>
+      <div class="q"><div class="qt"><span class="num">2</span><span>Τότε τι διαφέρει ανάμεσα στις δύο κινήσεις;</span></div>
+        <button class="btn sm revbtn" data-rev>Δείξε την ιδέα</button>
+        <div class="ans" hidden>Διαφέρει <b>πόσο γρήγορα αλλάζει η ταχύτητα</b>. Το αυτοκίνητο κερδίζει την ίδια ταχύτητα σε 4 φορές λιγότερο χρόνο. Το φυσικό μέγεθος που το περιγράφει αυτό λέγεται <b>επιτάχυνση</b>.</div></div>
+      <div class="q"><div class="qt"><span class="num">3</span><span>Ένα αεροπλάνο πετά σε ευθεία γραμμή με σταθερή ταχύτητα 900 km/h. Έχει επιτάχυνση;</span></div>
+        <div class="choices" data-ans="b"><button data-c="a">Ναι, μεγάλη</button><button data-c="b">Όχι</button></div>
+        <div class="fb" hidden>Μεγάλη ταχύτητα δεν σημαίνει επιτάχυνση. Αφού η ταχύτητα δεν αλλάζει, η επιτάχυνση είναι μηδέν.</div></div>
+    </div>
+    <div class="card">
+      <h3>Τι θυμόμαστε</h3>
+      <div class="def blue" style="margin-top:0"><b class="cV">Ταχύτητα (υ):</b> πόσο γρήγορα αλλάζει η <b>θέση</b> ενός σώματος. Μονάδα: 1 m/s.<br>Το ταχύμετρο του αυτοκινήτου δείχνει τη <b>στιγμιαία ταχύτητα</b>.</div>
+      <div class="kbox">
+        <span><span class="m">υ = <span class="frac"><span>Δx</span><span>Δt</span></span></span></span>
+        <span>1 m/s = 3,6 km/h</span>
+        <span>km/h → m/s: <b>÷ 3,6</b></span>
+        <span>m/s → km/h: <b>× 3,6</b></span>
+      </div>
+      <p class="hint">Παράδειγμα: 54 km/h ÷ 3,6 = 15 m/s</p>
+      <div class="def red"><b class="cA">Σήμερα:</b> ένα νέο μέγεθος που μετράει πόσο γρήγορα αλλάζει η <b>ταχύτητα</b>.</div>
+      <h3 style="margin-top:1rem">Στο τέλος θα μπορείτε να…</h3>
+      <ul class="tight">
+        <li>ορίζετε την επιτάχυνση και τη μονάδα της,</li>
+        <li>υπολογίζετε την επιτάχυνση από μετρήσεις ταχύτητας,</li>
+        <li>ξεχωρίζετε την επιταχυνόμενη από την επιβραδυνόμενη κίνηση,</li>
+        <li>διαβάζετε την επιτάχυνση από ένα διάγραμμα ταχύτητας–χρόνου.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 1. ΔΡΑΣΤΗΡΙΟΤΗΤΑ 1 ============ -->
+<section class="step" data-title="1. Μετράμε">
+  <h2><span class="tag">Δραστηριότητα 1</span>Μετράμε την ταχύτητα κάθε δευτερόλεπτο</h2>
+  <div class="two">
+    <div class="card">
+      <canvas class="cv" id="car1"></canvas>
+      <div class="dash"><div class="g"><small>Χρόνος</small><b id="c1t">0,0</b><span class="u">s</span></div><div class="g"><small>Ταχύμετρο</small><b id="c1v">0,0</b><span class="u">m/s</span> <span class="u" id="c1k"></span></div></div>
+      <div class="toolbar">
+        <span class="lbl">Όχημα:</span>
+        <button class="btn sm on" data-s1="A">Αυτοκίνητο Α</button>
+        <button class="btn sm" data-s1="B">Αυτοκίνητο Β</button>
+        <button class="btn sm" data-s1="C">Αυτοκίνητο Γ</button>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" data-act="play" data-sim="car1">▶ Κίνηση</button>
+        <button class="btn" data-act="step" data-sim="car1">⏭ +1 s</button>
+        <button class="btn" data-act="reset" data-sim="car1">↺ Από την αρχή</button>
+        <span class="sep"></span>
+        <button class="btn sm" data-act="slow" data-sim="car1">🐢 Αργή κίνηση</button>
+      </div>
+      <div class="legend"><span>Το κουμπί <b>+1 s</b> προχωράει την κίνηση κατά ένα δευτερόλεπτο και σταματάει, για να διαβάσετε το ταχύμετρο.</span></div>
+    </div>
+    <div class="card">
+      <p>Χρησιμοποιήστε το <b>+1 s</b> και καταγράψτε την ένδειξη του ταχύμετρου για τα αυτοκίνητα Α και Β.</p>
+      <table class="ws" id="tab1">
+        <tr><th>t (s)</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+        <tr><th>υ<sub>Α</sub> (m/s)</th><td><input data-exp="0"></td><td><input data-exp="2"></td><td><input data-exp="4"></td><td><input data-exp="6"></td><td><input data-exp="8"></td><td><input data-exp="10"></td></tr>
+        <tr><th>υ<sub>Β</sub> (m/s)</th><td><input data-exp="0"></td><td><input data-exp="4"></td><td><input data-exp="8"></td><td><input data-exp="12"></td><td><input data-exp="16"></td><td><input data-exp="20"></td></tr>
+      </table>
+      <div class="toolbar"><button class="btn sm primary" data-check="tab1">Έλεγχος</button><button class="btn sm" data-clear="tab1">Καθαρισμός</button></div>
+      <div class="q"><div class="qt"><span class="num">1</span><span>Σε κάθε δευτερόλεπτο η ταχύτητα του Α αυξάνεται κατά</span></div>
+        <div class="inrow"><input class="inl-in" data-exp="2"> m/s &nbsp; και του Β κατά <input class="inl-in" data-exp="4"> m/s <button class="btn sm primary" data-checkrow>Έλεγχος</button></div></div>
+      <div class="q"><div class="qt"><span class="num">2</span><span>Ποιο αυτοκίνητο «επιταχύνει» περισσότερο;</span></div>
+        <div class="choices" data-ans="b"><button data-c="a">το Α</button><button data-c="b">το Β</button></div>
+        <div class="fb" hidden>Η ταχύτητα του Β αυξάνεται περισσότερο σε κάθε δευτερόλεπτο.</div></div>
+      <div class="q"><div class="qt"><span class="num">3</span><span>Παρακολουθήστε το αυτοκίνητο Γ. Πώς αλλάζει η ταχύτητά του;</span></div>
+        <div class="choices" data-ans="c"><button data-c="a">αυξάνεται</button><button data-c="b">μειώνεται</button><button data-c="c">μένει σταθερή</button></div>
+        <div class="fb" hidden>Το Γ κινείται με σταθερή ταχύτητα 10 m/s, δηλαδή κάνει ευθύγραμμη ομαλή κίνηση. Παρατηρήστε ότι τα σημάδια στον δρόμο ισαπέχουν, ενώ για το Α και το Β απέχουν όλο και περισσότερο.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. ΟΡΙΣΜΟΣ ============ -->
+<section class="step" data-title="2. Ορισμός">
+  <h2><span class="tag">Δραστηριότητα 2</span>Ο ορισμός της επιτάχυνσης</h2>
+  <div class="two">
+    <div class="card">
+      <p>Για το αυτοκίνητο Α: σε <b>Δt = 5 s</b> η ταχύτητα άλλαξε από 0 σε 10 m/s, δηλαδή κατά <b>Δυ = 10 m/s</b>. Αν διαιρέσουμε, βρίσκουμε πόση ταχύτητα «κερδίζει» το αυτοκίνητο σε κάθε δευτερόλεπτο:</p>
+      <div class="formula"><span class="frac"><span>Δυ</span><span>Δt</span></span> = <span class="frac"><span>10 m/s</span><span>5 s</span></span> = 2 m/s²</div>
+      <button class="btn primary revbtn" data-rev style="margin-left:0">Δείξε τον ορισμό</button>
+      <div class="ans def" hidden style="margin-left:0">
+        <b>Επιτάχυνση</b> ονομάζεται το φυσικό μέγεθος που δείχνει πόσο γρήγορα μεταβάλλεται η ταχύτητα ενός σώματος. Ισούται με το πηλίκο της μεταβολής της ταχύτητας διά τον χρόνο που χρειάστηκε:
+        <div class="formula"><span class="vec">α</span> = <span class="frac"><span>Δ<span class="vec">υ</span></span><span>Δt</span></span> = <span class="frac"><span>υ − υ<sub>0</sub></span><span>t − t<sub>0</sub></span></span></div>
+        <ul class="tight">
+          <li>Είναι <b>διανυσματικό</b> μέγεθος.</li>
+          <li>Μονάδα στο S.I.: <b>1 m/s²</b> («ένα μέτρο ανά δευτερόλεπτο στο τετράγωνο»).</li>
+          <li><span class="m">α = 2 m/s²</span> σημαίνει: <b>κάθε δευτερόλεπτο η ταχύτητα αλλάζει κατά 2 m/s</b>.</li>
+          <li>Αν η επιτάχυνση είναι σταθερή, η κίνηση λέγεται <b>ευθύγραμμη ομαλά μεταβαλλόμενη</b>.</li>
+        </ul>
+      </div>
+      <button class="btn revbtn" data-rev style="margin-left:0;margin-top:.6rem">Και πώς βρίσκουμε την ταχύτητα;</button>
+      <div class="ans def blue" hidden style="margin-left:0">
+        Αν ξεκινάμε τη μέτρηση του χρόνου από το μηδέν (t<sub>0</sub> = 0), από τον ορισμό προκύπτει:
+        <div class="formula">υ = υ<sub>0</sub> + α·t</div>
+        Η ταχύτητα τη στιγμή t είναι η αρχική ταχύτητα υ<sub>0</sub>, συν όση ταχύτητα «κερδίσαμε» στον χρόνο t.<br>
+        <span class="hint">Έλεγχος με το Β: υ = 0 + 4·3 = 12 m/s τη στιγμή t = 3 s ✔</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Γρήγορη εξάσκηση στον πίνακα</h3>
+      <div class="q"><div class="qt"><span class="num">1</span><span>Υπολογίστε την επιτάχυνση του αυτοκινήτου Β από τον πίνακα της Δραστηριότητας 1.</span></div>
+        <div class="inrow">α<sub>Β</sub> = <input class="inl-in" data-exp="4"> m/s² <button class="btn sm primary" data-checkrow>Έλεγχος</button></div></div>
+      <div class="q"><div class="qt"><span class="num">2</span><span>Ένας ποδηλάτης σε κατηφόρα: σε 4 s η ταχύτητά του αυξάνεται από 6 m/s σε 18 m/s. Πόση είναι η επιτάχυνσή του;</span></div>
+        <div class="inrow">α = <input class="inl-in" data-exp="3"> m/s² <button class="btn sm primary" data-checkrow>Έλεγχος</button></div></div>
+      <div class="q"><div class="qt"><span class="num">3</span><span>Μετατροπές:</span></div>
+        <div class="inrow">72 km/h = <input class="inl-in" data-exp="20"> m/s &nbsp; 36 km/h = <input class="inl-in" data-exp="10"> m/s &nbsp; 25 m/s = <input class="inl-in" data-exp="90"> km/h <button class="btn sm primary" data-checkrow>Έλεγχος</button></div></div>
+      <div class="q"><div class="qt"><span class="num">4</span><span>Ένα σώμα έχει επιτάχυνση 5 m/s². Τι σημαίνει αυτό;</span></div>
+        <div class="choices" data-ans="b"><button data-c="a">διανύει 5 m σε κάθε δευτερόλεπτο</button><button data-c="b">η ταχύτητά του αλλάζει κατά 5 m/s σε κάθε δευτερόλεπτο</button><button data-c="c">η ταχύτητά του είναι 5 m/s</button></div>
+        <div class="fb" hidden>Η επιτάχυνση αφορά την αλλαγή της ταχύτητας, όχι την απόσταση ή την ίδια την ταχύτητα.</div></div>
+      <div class="q"><div class="qt"><span class="num">5</span><span>Τη στιγμή που ένα αυτοκίνητο ξεκινά από το φανάρι, η ταχύτητά του είναι μηδέν. Είναι και η επιτάχυνσή του μηδέν;</span></div>
+        <div class="choices" data-ans="b"><button data-c="a">Ναι</button><button data-c="b">Όχι</button></div>
+        <div class="fb" hidden>Η ταχύτητα μπορεί να είναι μηδέν και να αλλάζει. Αυτό ακριβώς συμβαίνει τη στιγμή του ξεκινήματος.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. ΕΠΙΒΡΑΔΥΝΣΗ ============ -->
+<section class="step" data-title="3. Φρενάρισμα">
+  <h2><span class="tag">Δραστηριότητα 3</span>Όταν το αυτοκίνητο φρενάρει</h2>
+  <div class="two">
+    <div class="card">
+      <canvas class="cv" id="car3"></canvas>
+      <div class="dash"><div class="g"><small>Χρόνος</small><b id="c3t">0,0</b><span class="u">s</span></div><div class="g"><small>Ταχύμετρο</small><b id="c3v">0,0</b><span class="u">m/s</span> <span class="u" id="c3k"></span></div></div>
+      <div class="toolbar">
+        <span class="lbl">Κίνηση:</span>
+        <button class="btn sm on" data-s3="D">Φρενάρισμα</button>
+        <button class="btn sm" data-s3="E">Πάτημα γκαζιού</button>
+        <span class="sep"></span>
+        <button class="btn sm on" id="vec3">Διανύσματα υ και α</button>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" data-act="play" data-sim="car3">▶ Κίνηση</button>
+        <button class="btn" data-act="step" data-sim="car3">⏭ +1 s</button>
+        <button class="btn" data-act="reset" data-sim="car3">↺ Από την αρχή</button>
+        <span class="sep"></span>
+        <button class="btn sm" data-act="slow" data-sim="car3">🐢 Αργή κίνηση</button>
+      </div>
+      <div class="legend"><span><i style="background:var(--vcol)"></i>ταχύτητα υ</span><span><i style="background:var(--acol)"></i>επιτάχυνση α</span><span>Θετική φορά: προς τα δεξιά</span></div>
+    </div>
+    <div class="card">
+      <p>Ο οδηγός κινείται με <b>20 m/s</b> και πατάει φρένο. Καταγράψτε την ταχύτητα κάθε δευτερόλεπτο.</p>
+      <table class="ws" id="tab3">
+        <tr><th>t (s)</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+        <tr><th>υ (m/s)</th><td><input data-exp="20"></td><td><input data-exp="16"></td><td><input data-exp="12"></td><td><input data-exp="8"></td><td><input data-exp="4"></td><td><input data-exp="0"></td></tr>
+      </table>
+      <div class="toolbar"><button class="btn sm primary" data-check="tab3">Έλεγχος</button><button class="btn sm" data-clear="tab3">Καθαρισμός</button></div>
+      <div class="q"><div class="qt"><span class="num">1</span><span>Υπολογίστε την επιτάχυνση: <span class="m">α = (υ − υ<sub>0</sub>) / Δt</span></span></div>
+        <div class="inrow">α = (0 − 20) / 5 = <input class="inl-in" data-exp="-4"> m/s² <button class="btn sm primary" data-checkrow>Έλεγχος</button></div>
+        <div class="fb">Το αρνητικό πρόσημο δείχνει ότι η ταχύτητα <b>μειώνεται</b>.</div></div>
+      <div class="q"><div class="qt"><span class="num">2</span><span>Στο φρενάρισμα, τα διανύσματα υ και α είναι…</span></div>
+        <div class="choices" data-ans="b"><button data-c="a">ομόρροπα (ίδια φορά)</button><button data-c="b">αντίρροπα (αντίθετη φορά)</button></div></div>
+      <div class="q"><div class="qt"><span class="num">3</span><span>Επιλέξτε «Πάτημα γκαζιού». Τώρα τα υ και α είναι…</span></div>
+        <div class="choices" data-ans="a"><button data-c="a">ομόρροπα (ίδια φορά)</button><button data-c="b">αντίρροπα (αντίθετη φορά)</button></div></div>
+      <button class="btn primary revbtn" data-rev style="margin-left:0">Δείξε τον κανόνα</button>
+      <div class="ans def" hidden style="margin-left:0">
+        <ul class="tight">
+          <li><b>Επιταχυνόμενη κίνηση:</b> το μέτρο της ταχύτητας αυξάνεται. Τα <span class="vec">υ</span> και <span class="vec">α</span> είναι <b>ομόρροπα</b>.</li>
+          <li><b>Επιβραδυνόμενη κίνηση:</b> το μέτρο της ταχύτητας μειώνεται. Τα <span class="vec">υ</span> και <span class="vec">α</span> είναι <b>αντίρροπα</b>.</li>
+          <li>Αν το σώμα κινείται προς τη θετική φορά, η επιβράδυνση φαίνεται ως <b>αρνητική</b> επιτάχυνση (εδώ −4 m/s²).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. ΔΙΑΓΡΑΜΜΑ υ–t ============ -->
+<section class="step" data-title="4. Διάγραμμα υ–t">
+  <h2><span class="tag">Δραστηριότητα 4</span>Το διάγραμμα ταχύτητας–χρόνου</h2>
+  <div class="two">
+    <div class="card">
+      <canvas class="cv" id="g4"></canvas>
+      <canvas class="cv" id="g4a" style="margin-top:.5rem"></canvas>
+      <div class="legend"><span><i style="background:var(--vcol)"></i>υ–t της κίνησης</span><span><i style="background:var(--acol)"></i>α–t</span><span><i style="background:var(--tg)"></i>στόχος (διακεκομμένη)</span></div>
+    </div>
+    <div class="card">
+      <div class="slider"><label>υ<sub>0</sub> (αρχική)</label><button class="btn pm" data-pm="v0" data-d="-1">−</button><input type="range" id="v0" min="0" max="25" step="1" value="0"><button class="btn pm" data-pm="v0" data-d="1">+</button><span class="val cV" id="v0v"></span></div>
+      <div class="slider"><label>α (επιτάχυνση)</label><button class="btn pm" data-pm="a" data-d="-0.5">−</button><input type="range" id="a" min="-4" max="4" step="0.5" value="2"><button class="btn pm" data-pm="a" data-d="0.5">+</button><span class="val cA" id="av"></span></div>
+      <div class="toolbar">
+        <button class="btn sm on" id="tri4">Τρίγωνο κλίσης</button>
+        <button class="btn sm primary" id="anim4">▶ Σχεδίασε σιγά-σιγά</button>
+      </div>
+      <div class="q"><div class="qt"><span class="num">1</span><span>Αλλάξτε την επιτάχυνση. Τι αλλάζει στην ευθεία του διαγράμματος υ–t;</span></div>
+        <button class="btn sm revbtn" data-rev>Δείξε απάντηση</button>
+        <div class="ans" hidden>Αλλάζει η <b>κλίση</b> της. Μεγαλύτερη επιτάχυνση σημαίνει πιο απότομη ευθεία. Με α = 0 η ευθεία είναι <b>οριζόντια</b>, και με α &lt; 0 είναι <b>κατηφορική</b>.</div></div>
+      <div class="q"><div class="qt"><span class="num">2</span><span>Τι σημαίνει το σημείο όπου η ευθεία τέμνει τον κατακόρυφο άξονα;</span></div>
+        <button class="btn sm revbtn" data-rev>Δείξε απάντηση</button>
+        <div class="ans" hidden>Είναι η <b>αρχική ταχύτητα υ<sub>0</sub></b>, δηλαδή η ταχύτητα τη στιγμή t = 0.</div></div>
+      <div class="def" style="margin-top:.5rem"><b>Κλίση της ευθείας στο υ–t</b> = <span class="m"><span class="frac"><span>Δυ</span><span>Δt</span></span> = α</span>.<br>Στο διάγραμμα α–t η επιτάχυνση είναι μια <b>οριζόντια</b> γραμμή.</div>
+      <h3 style="margin-top:.9rem">🎯 Παιχνίδι: φτιάξτε το διάγραμμα-στόχο</h3>
+      <p class="hint" style="margin:.2rem 0">Διαβάστε από τη διακεκομμένη γραμμή την υ<sub>0</sub> και την κλίση της. Πείτε πρώτα την απάντηση και μετά ρυθμίστε τα χειριστήρια.</p>
+      <div class="goal" id="goal4"></div>
+      <div class="toolbar"><button class="btn sm" id="goalPrev">← Προηγούμενος στόχος</button><button class="btn sm" id="goalNext">Επόμενος στόχος →</button><button class="btn sm" id="goalOff">Χωρίς στόχο</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. ΔΙΑΒΑΖΟΥΜΕ ΔΙΑΓΡΑΜΜΑ ============ -->
+<section class="step" data-title="5. Διαβάζουμε">
+  <h2><span class="tag">Δραστηριότητα 5</span>Η διαδρομή ενός σκούτερ: διαβάζουμε ένα διάγραμμα</h2>
+  <div class="two">
+    <div class="card">
+      <canvas class="cv" id="g5"></canvas>
+      <canvas class="cv" id="g5a" style="margin-top:.5rem;display:none"></canvas>
+      <div class="toolbar">
+        <span class="lbl">Τρίγωνο κλίσης:</span>
+        <button class="btn sm" data-seg="0">Τμήμα Ι</button>
+        <button class="btn sm" data-seg="1">Τμήμα ΙΙ</button>
+        <button class="btn sm" data-seg="2">Τμήμα ΙΙΙ</button>
+        <span class="sep"></span>
+        <button class="btn sm" id="showA5">Δείξε το α–t</button>
+      </div>
+    </div>
+    <div class="card">
+      <p>Το διάγραμμα δείχνει την ταχύτητα ενός σκούτερ που κινείται σε ευθύγραμμο δρόμο.</p>
+      <table class="ws" id="tab5">
+        <tr><th>Τμήμα</th><th>Χρόνοι</th><th>Δυ (m/s)</th><th>Δt (s)</th><th>α (m/s²)</th></tr>
+        <tr><th>Ι</th><td>0 → 4 s</td><td><input data-exp="8"></td><td><input data-exp="4"></td><td><input data-exp="2"></td></tr>
+        <tr><th>ΙΙ</th><td>4 → 8 s</td><td><input data-exp="0"></td><td><input data-exp="4"></td><td><input data-exp="0"></td></tr>
+        <tr><th>ΙΙΙ</th><td>8 → 10 s</td><td><input data-exp="-12"></td><td><input data-exp="2"></td><td><input data-exp="-6"></td></tr>
+      </table>
+      <div class="toolbar"><button class="btn sm primary" data-check="tab5">Έλεγχος</button><button class="btn sm" data-clear="tab5">Καθαρισμός</button></div>
+      <div class="q"><div class="qt"><span class="num">1</span><span>Σε ποιο τμήμα το σκούτερ κινείται με σταθερή ταχύτητα;</span></div>
+        <div class="choices" data-ans="b"><button data-c="a">Ι</button><button data-c="b">ΙΙ</button><button data-c="c">ΙΙΙ</button></div></div>
+      <div class="q"><div class="qt"><span class="num">2</span><span>Σε ποιο τμήμα η επιτάχυνση έχει το μεγαλύτερο μέτρο;</span></div>
+        <div class="choices" data-ans="c"><button data-c="a">Ι</button><button data-c="b">ΙΙ</button><button data-c="c">ΙΙΙ</button></div>
+        <div class="fb" hidden>|−6| = 6 m/s², η πιο απότομη ευθεία. Το σκούτερ φρενάρει απότομα.</div></div>
+      <div class="q"><div class="qt"><span class="num">3</span><span>Ποια είναι η μέγιστη ταχύτητα του σκούτερ σε km/h;</span></div>
+        <div class="inrow"><input class="inl-in" data-exp="43.2"> km/h <button class="btn sm primary" data-checkrow>Έλεγχος</button></div>
+        <div class="fb">12 m/s × 3,6</div></div>
+      <div class="q"><div class="qt"><span class="num">4</span><span>Τη στιγμή t = 0 το σκούτερ ήταν ακίνητο;</span></div>
+        <div class="choices" data-ans="b"><button data-c="a">Ναι</button><button data-c="b">Όχι</button></div>
+        <div class="fb" hidden>Τη στιγμή t = 0 είχε ήδη ταχύτητα υ<sub>0</sub> = 4 m/s.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. ΑΣΚΗΣΕΙΣ ============ -->
+<section class="step" data-title="6. Ασκήσεις">
+  <h2><span class="tag">Εφαρμογή</span>Λύνουμε ασκήσεις</h2>
+  <p class="hint" style="margin-top:-.4rem">Όλες οι κινήσεις είναι ευθύγραμμες. Θυμηθείτε να μετατρέπετε τα km/h σε m/s. Πρώτα λύνει ένας μαθητής στον πίνακα, μετά ελέγχουμε.</p>
+  <div class="grid2">
+    <div class="card">
+      <p><span class="exnum">Άσκηση 1.</span> Ένα αυτοκίνητο ξεκινά από την ηρεμία και σε <b>8 s</b> αποκτά ταχύτητα <b>72 km/h</b>. Πόση είναι η επιτάχυνσή του;</p>
+      <button class="btn sm" data-rev>Υπόδειξη</button>
+      <div class="ans" hidden style="margin-left:0">Μετατρέψτε πρώτα: 72 km/h ÷ 3,6 = ; Μετά <span class="m">α = Δυ / Δt</span>.</div>
+      <button class="btn sm primary" data-rev>Λύση</button>
+      <div class="ans" hidden style="margin-left:0">
+        υ = 72 / 3,6 = 20 m/s, υ<sub>0</sub> = 0<br>
+        <span class="m">α = (20 − 0) / 8 = 2,5 m/s²</span>
+      </div>
+    </div>
+    <div class="card">
+      <p><span class="exnum">Άσκηση 2.</span> Μια μοτοσικλέτα κινείται με <b>5 m/s</b> και αρχίζει να επιταχύνει με σταθερή επιτάχυνση <b>2 m/s²</b>.</p>
+      <p>α) Πόση θα είναι η ταχύτητά της μετά από 6 s;<br>β) Πότε θα αποκτήσει ταχύτητα 25 m/s;</p>
+      <button class="btn sm" data-rev>Υπόδειξη</button>
+      <div class="ans" hidden style="margin-left:0">Χρησιμοποιήστε <span class="m">υ = υ<sub>0</sub> + α·t</span>. Στο (β) λύστε ως προς t.</div>
+      <button class="btn sm primary" data-rev>Λύση</button>
+      <div class="ans" hidden style="margin-left:0">
+        α) <span class="m">υ = 5 + 2·6 = 17 m/s</span><br>
+        β) <span class="m">25 = 5 + 2·t ⇒ 2t = 20 ⇒ t = 10 s</span>
+      </div>
+    </div>
+    <div class="card">
+      <p><span class="exnum">Άσκηση 3.</span> Ένα τρένο κινείται με <b>90 km/h</b>. Ο μηχανοδηγός φρενάρει και το τρένο σταματά σε <b>50 s</b>. Βρείτε την επιτάχυνση. Τι είδους κίνηση κάνει το τρένο;</p>
+      <button class="btn sm" data-rev>Υπόδειξη</button>
+      <div class="ans" hidden style="margin-left:0">Όταν σταματά: υ = 0. Προσοχή στο πρόσημο.</div>
+      <button class="btn sm primary" data-rev>Λύση</button>
+      <div class="ans" hidden style="margin-left:0">
+        υ<sub>0</sub> = 90 / 3,6 = 25 m/s, υ = 0<br>
+        <span class="m">α = (0 − 25) / 50 = −0,5 m/s²</span><br>
+        Η κίνηση είναι <b>ευθύγραμμη ομαλά επιβραδυνόμενη</b>: η ταχύτητα μειώνεται κατά 0,5 m/s κάθε δευτερόλεπτο.
+      </div>
+    </div>
+    <div class="card">
+      <p><span class="exnum">Άσκηση 4.</span> Ένα σπορ αυτοκίνητο πηγαίνει από 0 σε <b>108 km/h</b> σε <b>5 s</b>. Ένα λεωφορείο πηγαίνει από 0 σε <b>54 km/h</b> σε <b>10 s</b>. Ποιο όχημα έχει μεγαλύτερη επιτάχυνση και πόσες φορές μεγαλύτερη;</p>
+      <button class="btn sm" data-rev>Υπόδειξη</button>
+      <div class="ans" hidden style="margin-left:0">Βρείτε χωριστά την επιτάχυνση κάθε οχήματος και μετά διαιρέστε τη μία με την άλλη.</div>
+      <button class="btn sm primary" data-rev>Λύση</button>
+      <div class="ans" hidden style="margin-left:0">
+        Αυτοκίνητο: 108 / 3,6 = 30 m/s, <span class="m">α<sub>1</sub> = 30 / 5 = 6 m/s²</span><br>
+        Λεωφορείο: 54 / 3,6 = 15 m/s, <span class="m">α<sub>2</sub> = 15 / 10 = 1,5 m/s²</span><br>
+        <span class="m">α<sub>1</sub> / α<sub>2</sub> = 6 / 1,5 = 4</span>. Η επιτάχυνση του αυτοκινήτου είναι <b>4 φορές</b> μεγαλύτερη.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. ΣΩΣΤΟ / ΛΑΘΟΣ ============ -->
+<section class="step" data-title="7. Σ ή Λ">
+  <h2><span class="tag">Έλεγχος</span>Σωστό ή Λάθος;</h2>
+  <div class="card">
+    <div id="tf"></div>
+    <div class="toolbar" style="margin-top:.8rem"><span class="score" id="tfscore"></span><span class="sep"></span><button class="btn sm" id="tfreset">Από την αρχή</button></div>
+  </div>
+</section>
+
+<!-- ============ 8. ΣΥΝΟΨΗ ============ -->
+<section class="step" data-title="Σύνοψη">
+  <h2><span class="tag">Σύνοψη</span>Τι μάθαμε σήμερα</h2>
+  <div class="sumgrid">
+    <div class="card"><h3>Επιτάχυνση</h3><div class="formula" style="font-size:1.3rem"><span class="vec">α</span> = <span class="frac"><span>Δ<span class="vec">υ</span></span><span>Δt</span></span></div>Δείχνει πόσο γρήγορα αλλάζει η ταχύτητα. Είναι διάνυσμα, με μονάδα 1 m/s².</div>
+    <div class="card"><h3>Τι σημαίνει</h3>α = 3 m/s²: σε κάθε δευτερόλεπτο η ταχύτητα αλλάζει κατά 3 m/s.<br>Σταθερή ταχύτητα σημαίνει α = 0.</div>
+    <div class="card"><h3>Ταχύτητα τη στιγμή t</h3><div class="formula" style="font-size:1.3rem">υ = υ<sub>0</sub> + α·t</div>όταν η επιτάχυνση είναι σταθερή (ευθύγραμμη ομαλά μεταβαλλόμενη κίνηση).</div>
+    <div class="card"><h3>Επιτάχυνση ή επιβράδυνση</h3>Όταν υ και α είναι ομόρροπα, η ταχύτητα αυξάνεται.<br>Όταν υ και α είναι αντίρροπα, η ταχύτητα μειώνεται (φρενάρισμα).</div>
+    <div class="card"><h3>Διάγραμμα υ–t</h3>Η κλίση της ευθείας δίνει την επιτάχυνση. Μια οριζόντια ευθεία σημαίνει σταθερή ταχύτητα (α = 0). Το σημείο όπου τέμνει τον άξονα υ δίνει την υ<sub>0</sub>.</div>
+    <div class="card"><h3>Μετατροπή</h3>1 m/s = 3,6 km/h<br>km/h → m/s: ÷ 3,6</div>
+  </div>
+  <div class="card" style="margin-top:1rem">
+    <h3>Εισιτήριο εξόδου</h3>
+    <p>Με μία πρόταση: <b>ποια είναι η διαφορά ανάμεσα σε «μεγάλη ταχύτητα» και «μεγάλη επιτάχυνση»;</b></p>
+    <textarea placeholder="Γράψτε εδώ την απάντηση της τάξης…"></textarea>
+  </div>
+</section>
+
+</main>
+
+<footer class="navbar">
+  <button class="btn" id="prevBtn">← Προηγούμενο</button>
+  <span class="where" id="where"></span>
+  <button class="btn primary" id="nextBtn">Επόμενο →</button>
+</footer>
+
+<script>
+(function(){
+"use strict";
+if(!CanvasRenderingContext2D.prototype.roundRect){ CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){ this.moveTo(x+r,y); this.arcTo(x+w,y,x+w,y+h,r); this.arcTo(x+w,y+h,x,y+h,r); this.arcTo(x,y+h,x,y,r); this.arcTo(x,y,x+w,y,r); this.closePath(); }; }
+const gr = (x,d=1)=> (Math.round(x*Math.pow(10,d))/Math.pow(10,d)).toFixed(d).replace('.',',').replace(/^-/,'−');
+const grS = x=>{ const s=String(Math.round(x*100)/100).replace('.',','); return s.replace(/^-/,'−'); };
+
+/* ---------- κοινό: canvas με αυτόματη κλίμακα ---------- */
+class Cv{
+  constructor(canvas,W,H,drawFn){
+    this.c=canvas; this.ctx=canvas.getContext('2d'); this.W=W; this.H=H; this.drawFn=drawFn; this.s=1; this._r=0;
+    canvas.style.aspectRatio=W+'/'+H;
+    new ResizeObserver(()=>this.resize()).observe(canvas); this.resize();
+  }
+  resize(){ const r=this.c.getBoundingClientRect(); if(r.width<10) return; const dpr=window.devicePixelRatio||1;
+    this.c.width=Math.round(r.width*dpr); this.c.height=Math.round(r.width*dpr*this.H/this.W); this.s=this.c.width/this.W; this.draw(); }
+  redraw(){ if(this._r) return; this._r=requestAnimationFrame(()=>{this._r=0;this.draw();}); }
+  draw(){ const c=this.ctx; c.setTransform(this.s,0,0,this.s,0,0); c.clearRect(0,0,this.W,this.H); c.fillStyle='#fff'; c.fillRect(0,0,this.W,this.H); this.drawFn(c,this); }
+}
+function arrow(ctx,x1,y1,x2,y2,color,w,head){
+  const L=Math.hypot(x2-x1,y2-y1); if(L<2) return; const ux=(x2-x1)/L, uy=(y2-y1)/L; head=head||Math.min(18,7+w*2);
+  ctx.save(); ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=w; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2-ux*head*.8,y2-uy*head*.8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x2,y2); ctx.lineTo(x2-ux*head-uy*head*.5,y2-uy*head+ux*head*.5); ctx.lineTo(x2-ux*head+uy*head*.5,y2-uy*head-ux*head*.5); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function text(ctx,t,x,y,color,size,align,weight){
+  ctx.save(); ctx.font=`${weight||600} ${size||18}px "Segoe UI",Roboto,Arial,sans-serif`; ctx.fillStyle=color||'#1d2433'; ctx.textAlign=align||'center'; ctx.textBaseline='middle';
+  ctx.lineWidth=4; ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.strokeText(t,x,y); ctx.fillText(t,x,y); ctx.restore();
+}
+
+/* ---------- προσομοίωση αυτοκινήτου ---------- */
+const SCEN={
+  A:{v0:0, a:2, T:5, color:'#0f766e'},
+  B:{v0:0, a:4, T:5, color:'#7c3aed'},
+  C:{v0:10,a:0, T:5, color:'#ea7a0c'},
+  D:{v0:20,a:-4,T:5, color:'#0f766e'},
+  E:{v0:4, a:3, T:5, color:'#7c3aed'}
+};
+class CarSim{
+  constructor(canvas,ids,scen){
+    this.ids=ids; this.sc=SCEN[scen]; this.t=0; this.running=false; this.tStop=0; this.speed=1; this.showVec=true;
+    this.X0=120; this.PPM=15;
+    this.cv=new Cv(canvas,1000,300,(c)=>this.paint(c));
+    this.update();
+  }
+  set(s){ this.sc=SCEN[s]; this.reset(); }
+  v(t){ return this.sc.v0+this.sc.a*t; }
+  x(t){ return this.sc.v0*t+0.5*this.sc.a*t*t; }
+  reset(){ this.running=false; this.t=0; this.cv.redraw(); this.update(); }
+  toggle(){ if(this.running){ this.running=false; this.update(); return; } if(this.t>=this.sc.T-1e-9) this.t=0; this.tStop=this.sc.T; this.go(); }
+  step(){ if(this.running) return; if(this.t>=this.sc.T-1e-9) return; this.tStop=Math.min(this.sc.T,Math.floor(this.t+1e-6)+1); this.go(); }
+  go(){ this.running=true; let last=performance.now(); this.update();
+    const loop=now=>{ if(!this.running) return; const dt=Math.min(0.05,(now-last)/1000); last=now;
+      this.t=Math.min(this.tStop,this.t+dt*this.speed); if(this.t>=this.tStop-1e-9){ this.t=this.tStop; this.running=false; }
+      this.cv.draw(); this.update(); if(this.running) requestAnimationFrame(loop); };
+    requestAnimationFrame(loop); }
+  update(){
+    const v=this.v(this.t);
+    document.getElementById(this.ids.t).textContent=gr(this.t,1);
+    document.getElementById(this.ids.v).textContent=gr(v,1);
+    document.getElementById(this.ids.k).textContent='('+gr(v*3.6,1)+' km/h)';
+    const pb=document.querySelector(`[data-act="play"][data-sim="${this.ids.name}"]`); if(pb) pb.textContent=this.running?'⏸ Παύση':'▶ Κίνηση';
+  }
+  car(c,px,y,color,alpha){
+    c.save(); c.globalAlpha=alpha;
+    const w=70,h=24; const x=px-w;
+    c.fillStyle=color; c.beginPath(); c.roundRect(x,y-h,w,h,7); c.fill();
+    c.beginPath(); c.moveTo(x+14,y-h); c.lineTo(x+24,y-h-16); c.lineTo(x+48,y-h-16); c.lineTo(x+60,y-h); c.closePath(); c.fill();
+    c.fillStyle='rgba(255,255,255,.75)'; c.beginPath(); c.moveTo(x+22,y-h-1); c.lineTo(x+28,y-h-12); c.lineTo(x+36,y-h-12); c.lineTo(x+36,y-h-1); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(x+40,y-h-1); c.lineTo(x+40,y-h-12); c.lineTo(x+46,y-h-12); c.lineTo(x+54,y-h-1); c.closePath(); c.fill();
+    c.fillStyle='#fde68a'; c.fillRect(px-5,y-h+5,5,6);
+    c.fillStyle='#1f2937'; for(const wx of [x+16,x+54]){ c.beginPath(); c.arc(wx,y,9,0,7); c.fill(); }
+    c.fillStyle='#9ca3af'; for(const wx of [x+16,x+54]){ c.beginPath(); c.arc(wx,y,3.5,0,7); c.fill(); }
+    c.restore();
+  }
+  paint(c){
+    const X0=this.X0, P=this.PPM, roadT=212, roadB=262;
+    const g=c.createLinearGradient(0,0,0,roadT); g.addColorStop(0,'#e0f2fe'); g.addColorStop(1,'#f8fafc'); c.fillStyle=g; c.fillRect(0,0,1000,roadT);
+    c.fillStyle='#94a3b8'; c.fillRect(0,roadT-4,1000,4);
+    c.fillStyle='#475569'; c.fillRect(0,roadT,1000,roadB-roadT);
+    c.strokeStyle='#e2e8f0'; c.lineWidth=3; c.setLineDash([22,18]); c.beginPath(); c.moveTo(0,(roadT+roadB)/2); c.lineTo(1000,(roadT+roadB)/2); c.stroke(); c.setLineDash([]);
+    // κλίμακα αποστάσεων
+    c.strokeStyle='#64748b'; c.lineWidth=1.5;
+    for(let m=0;m<=60;m+=5){ const X=X0+m*P; c.beginPath(); c.moveTo(X,roadB); c.lineTo(X,roadB+(m%10===0?12:7)); c.stroke(); if(m%10===0) text(c,m+' m',X,roadB+26,'#64748b',14,'center',500); }
+    // σημάδια ανά 1 s (σαν χρονομετρητή με χαρτοταινία)
+    const n=Math.floor(this.t+1e-9);
+    let lastLX=-99, lastGX=-999;
+    for(let k=0;k<=n;k++){
+      const X=X0+this.x(k)*P;
+      if((k<this.t-1e-6 || k===0) && X-lastGX>78){ this.car(c,X,roadT-6,this.sc.color,0.16); lastGX=X; }
+      c.fillStyle='#facc15'; c.beginPath(); c.arc(X,roadT+14,6,0,7); c.fill(); c.strokeStyle='#854d0e'; c.lineWidth=1.5; c.stroke();
+      if(X-lastLX>28){ c.save(); c.font='700 15px "Segoe UI",Arial,sans-serif'; c.fillStyle='#fef08a'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(k+' s',X,roadT+36); c.restore(); lastLX=X; }
+    }
+    const X=X0+this.x(this.t)*P;
+    this.car(c,X,roadT-6,this.sc.color,1);
+    if(this.showVec){
+      const v=this.v(this.t), a=this.sc.a, cx=X-35;
+      if(Math.abs(v)>0.05){ arrow(c,cx,120,cx+v*6,120,'#2563eb',6); text(c,'υ',cx+v*6+(v>0?16:-16),120,'#2563eb',22,'center',700); }
+      if(a!==0 && v>0.01){ arrow(c,cx,82,cx+a*18,82,'#dc2626',6); text(c,'α',cx+a*18+(a>0?16:-16),82,'#dc2626',22,'center',700); }
+      if(a===0) text(c,'α = 0',cx,82,'#dc2626',18);
+    }
+    text(c,'Σημάδια στον δρόμο: η θέση του αυτοκινήτου κάθε 1 s',12,18,'#64748b',14,'left',500);
+  }
+}
+const car1=new CarSim(document.getElementById('car1'),{t:'c1t',v:'c1v',k:'c1k',name:'car1'},'A');
+const car3=new CarSim(document.getElementById('car3'),{t:'c3t',v:'c3v',k:'c3k',name:'car3'},'D');
+car1.showVec=false;
+const sims={car1,car3};
+document.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>{
+  const s=sims[b.dataset.sim], a=b.dataset.act;
+  if(a==='play') s.toggle(); else if(a==='step') s.step(); else if(a==='reset') s.reset();
+  else if(a==='slow'){ b.classList.toggle('on'); s.speed=b.classList.contains('on')?0.4:1; }
+}));
+function group(sel,cb){ const bs=[...document.querySelectorAll(sel)]; bs.forEach(b=>b.addEventListener('click',()=>{ bs.forEach(x=>x.classList.remove('on')); b.classList.add('on'); cb(b); })); }
+group('[data-s1]',b=>car1.set(b.dataset.s1));
+group('[data-s3]',b=>car3.set(b.dataset.s3));
+document.getElementById('vec3').addEventListener('click',e=>{ e.currentTarget.classList.toggle('on'); car3.showVec=e.currentTarget.classList.contains('on'); car3.cv.redraw(); });
+
+/* ---------- άξονες γραφήματος ---------- */
+function makeAxes(o){ // o: {L,R,T,B,W,H,tMax,yMin,yMax,tStep,yStep,yLab,tLab}
+  const ax=Object.assign({},o);
+  ax.X=t=>o.L+(t/o.tMax)*(o.W-o.L-o.R);
+  ax.Y=y=>o.T+(o.yMax-y)/(o.yMax-o.yMin)*(o.H-o.T-o.B);
+  ax.draw=c=>{
+    c.save(); c.strokeStyle='#e8ebf1'; c.lineWidth=1;
+    for(let t=0;t<=o.tMax+1e-9;t+=o.tStep){ c.beginPath(); c.moveTo(ax.X(t),ax.Y(o.yMax)); c.lineTo(ax.X(t),ax.Y(o.yMin)); c.stroke(); }
+    for(let y=o.yMin;y<=o.yMax+1e-9;y+=o.yStep){ c.beginPath(); c.moveTo(ax.X(0),ax.Y(y)); c.lineTo(ax.X(o.tMax),ax.Y(y)); c.stroke(); }
+    c.strokeStyle='#1d2433'; c.lineWidth=2.2;
+    arrow(c,ax.X(0),ax.Y(0),ax.X(o.tMax)+22,ax.Y(0),'#1d2433',2.2,12);
+    arrow(c,ax.X(0),ax.Y(o.yMin),ax.X(0),ax.Y(o.yMax)-18,'#1d2433',2.2,12);
+    for(let t=0;t<=o.tMax+1e-9;t+=o.tStep) text(c,grS(t),ax.X(t),ax.Y(o.yMin<0?o.yMin:0)+18,'#5b6475',15,'center',500);
+    for(let y=o.yMin;y<=o.yMax+1e-9;y+=o.yStep) text(c,grS(y),ax.X(0)-12,ax.Y(y),'#5b6475',15,'right',500);
+    text(c,o.tLab,ax.X(o.tMax)+10,ax.Y(0)-20,'#1d2433',17,'right',700);
+    text(c,o.yLab,ax.X(0)+10,ax.Y(o.yMax)-12,'#1d2433',17,'left',700);
+    c.restore();
+  };
+  return ax;
+}
+function seg(c,ax,t1,y1,t2,y2,color,w,dash){ c.save(); c.strokeStyle=color; c.lineWidth=w; c.lineCap='round'; if(dash) c.setLineDash(dash); c.beginPath(); c.moveTo(ax.X(t1),ax.Y(y1)); c.lineTo(ax.X(t2),ax.Y(y2)); c.stroke(); c.restore(); }
+function slopeTri(c,ax,t1,y1,t2,y2,lab){
+  c.save(); c.fillStyle='rgba(220,38,38,.10)'; c.beginPath(); c.moveTo(ax.X(t1),ax.Y(y1)); c.lineTo(ax.X(t2),ax.Y(y1)); c.lineTo(ax.X(t2),ax.Y(y2)); c.closePath(); c.fill(); c.restore();
+  seg(c,ax,t1,y1,t2,y1,'#dc2626',2.5,[7,5]); seg(c,ax,t2,y1,t2,y2,'#dc2626',2.5,[7,5]);
+  text(c,'Δt = '+grS(t2-t1)+' s',(ax.X(t1)+ax.X(t2))/2,ax.Y(y1)+(y2>=y1?18:-18),'#dc2626',16);
+  text(c,'Δυ = '+grS(y2-y1)+' m/s',ax.X(t2)+10,(ax.Y(y1)+ax.Y(y2))/2,'#dc2626',16,'left');
+  if(lab) text(c,lab,ax.X(t2)+10,(ax.Y(y1)+ax.Y(y2))/2+22,'#dc2626',16,'left');
+}
+
+/* ---------- Δραστηριότητα 4 ---------- */
+const v0In=document.getElementById('v0'), aIn=document.getElementById('a');
+const ax4=makeAxes({L:70,R:40,T:30,B:40,W:1000,H:500,tMax:10,yMin:0,yMax:30,tStep:1,yStep:5,yLab:'υ (m/s)',tLab:'t (s)'});
+const ax4a=makeAxes({L:70,R:40,T:22,B:30,W:1000,H:230,tMax:10,yMin:-4,yMax:4,tStep:1,yStep:2,yLab:'α (m/s²)',tLab:'t (s)'});
+const GOALS=[{v0:0,a:3},{v0:20,a:-2},{v0:10,a:0},{v0:5,a:1.5},{v0:25,a:-2.5}];
+let goalI=0, goalOn=true, animT=null, showTri=true;
+function endT(v0,a){ if(a<0) return Math.min(10,-v0/a); return 10; }
+function topT(v0,a){ if(a>0) return Math.min(10,(30-v0)/a); return 10; }
+const g4=new Cv(document.getElementById('g4'),1000,500,c=>{
+  ax4.draw(c);
+  const v0=+v0In.value, a=+aIn.value;
+  if(goalOn){ const G=GOALS[goalI]; const te=Math.min(endT(G.v0,G.a),topT(G.v0,G.a)); seg(c,ax4,0,G.v0,te,G.v0+G.a*te,'#ea7a0c',5,[14,10]); }
+  let te=Math.min(endT(v0,a),topT(v0,a)); const tShow=animT===null?te:Math.min(te,animT);
+  if(showTri && animT===null){ const t1=2,t2=4; if(te>=t2) slopeTri(c,ax4,t1,v0+a*t1,t2,v0+a*t2,'α = Δυ/Δt = '+grS(a)+' m/s²'); }
+  seg(c,ax4,0,v0,tShow,v0+a*tShow,'#2563eb',5);
+  c.fillStyle='#2563eb'; c.beginPath(); c.arc(ax4.X(0),ax4.Y(v0),7,0,7); c.fill();
+  text(c,'υ₀ = '+v0+' m/s',ax4.X(0)+14,ax4.Y(v0)-20,'#2563eb',16,'left');
+  if(animT!==null){ c.fillStyle='#2563eb'; c.beginPath(); c.arc(ax4.X(tShow),ax4.Y(v0+a*tShow),9,0,7); c.fill(); }
+  if(a<0 && te<10) text(c,'σταματά (υ = 0)',ax4.X(te),ax4.Y(0)-22,'#2563eb',15);
+});
+const g4a=new Cv(document.getElementById('g4a'),1000,230,c=>{
+  ax4a.draw(c); const a=+aIn.value, v0=+v0In.value, te=Math.min(endT(v0,a),topT(v0,a));
+  seg(c,ax4a,0,a,animT===null?te:Math.min(te,animT),a,'#dc2626',5);
+  text(c,'α = '+grS(a)+' m/s²',ax4a.X(Math.min(te,8))+10,ax4a.Y(a)+(a>=0?-16:16),'#dc2626',16,'left');
+});
+function upd4(){
+  const v0=+v0In.value, a=+aIn.value;
+  document.getElementById('v0v').textContent='υ₀ = '+v0+' m/s'; document.getElementById('av').textContent='α = '+grS(a)+' m/s²';
+  const gl=document.getElementById('goal4');
+  if(goalOn){ const G=GOALS[goalI]; const win=G.v0===v0 && Math.abs(G.a-a)<1e-9;
+    gl.className='goal'+(win?' win':''); gl.innerHTML=win?`✔ Μπράβο! Στόχος ${goalI+1}: υ₀ = ${G.v0} m/s, α = ${grS(G.a)} m/s²`:`Στόχος ${goalI+1} από ${GOALS.length}: κάντε τη μπλε γραμμή να πέσει πάνω στην πορτοκαλί.`; gl.hidden=false; }
+  else gl.hidden=true;
+  g4.redraw(); g4a.redraw();
+}
+v0In.addEventListener('input',upd4); aIn.addEventListener('input',upd4);
+document.querySelectorAll('[data-pm]').forEach(b=>b.addEventListener('click',()=>{ const inp=b.dataset.pm==='v0'?v0In:aIn; inp.value=Math.max(+inp.min,Math.min(+inp.max,+inp.value+parseFloat(b.dataset.d))); upd4(); }));
+document.getElementById('tri4').addEventListener('click',e=>{ e.currentTarget.classList.toggle('on'); showTri=e.currentTarget.classList.contains('on'); upd4(); });
+document.getElementById('goalNext').addEventListener('click',()=>{ goalOn=true; goalI=(goalI+1)%GOALS.length; upd4(); });
+document.getElementById('goalPrev').addEventListener('click',()=>{ goalOn=true; goalI=(goalI+GOALS.length-1)%GOALS.length; upd4(); });
+document.getElementById('goalOff').addEventListener('click',()=>{ goalOn=false; upd4(); });
+document.getElementById('anim4').addEventListener('click',()=>{
+  let start=performance.now(); animT=0;
+  const loop=now=>{ animT=(now-start)/1000*2; if(animT>=10){ animT=null; upd4(); return; } g4.draw(); g4a.draw(); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+});
+upd4();
+
+/* ---------- Δραστηριότητα 5 ---------- */
+const TRIP=[[0,4],[4,12],[8,12],[10,0]];
+const ax5=makeAxes({L:70,R:50,T:30,B:40,W:1000,H:460,tMax:12,yMin:0,yMax:15,tStep:1,yStep:3,yLab:'υ (m/s)',tLab:'t (s)'});
+const ax5a=makeAxes({L:70,R:50,T:22,B:30,W:1000,H:260,tMax:12,yMin:-8,yMax:4,tStep:1,yStep:2,yLab:'α (m/s²)',tLab:'t (s)'});
+const segOn=[false,false,false];
+const RN=['Ι','ΙΙ','ΙΙΙ'];
+const g5=new Cv(document.getElementById('g5'),1000,460,c=>{
+  ax5.draw(c);
+  for(let i=0;i<3;i++){ const [t1,y1]=TRIP[i],[t2,y2]=TRIP[i+1];
+    if(segOn[i]) slopeTri(c,ax5,t1,y1,t2,y2,'α = '+grS((y2-y1)/(t2-t1))+' m/s²');
+    seg(c,ax5,t1,y1,t2,y2,'#2563eb',5);
+    text(c,RN[i],ax5.X((t1+t2)/2)-(i===2?18:0),ax5.Y((y1+y2)/2)-24,'#0f766e',22,'center',800); }
+  for(const [t,y] of TRIP){ c.fillStyle='#2563eb'; c.beginPath(); c.arc(ax5.X(t),ax5.Y(y),6,0,7); c.fill(); }
+});
+const g5aCanvas=document.getElementById('g5a');
+const g5a=new Cv(g5aCanvas,1000,260,c=>{
+  ax5a.draw(c);
+  const A=[2,0,-6];
+  for(let i=0;i<3;i++){ const t1=TRIP[i][0],t2=TRIP[i+1][0]; seg(c,ax5a,t1,A[i],t2,A[i],'#dc2626',5);
+    text(c,grS(A[i]),ax5a.X((t1+t2)/2),ax5a.Y(A[i])+(A[i]>=0?-16:16),'#dc2626',16); }
+});
+document.querySelectorAll('[data-seg]').forEach(b=>b.addEventListener('click',()=>{ const i=+b.dataset.seg; segOn[i]=!segOn[i]; b.classList.toggle('on',segOn[i]); g5.redraw(); }));
+document.getElementById('showA5').addEventListener('click',e=>{ const b=e.currentTarget; b.classList.toggle('on'); g5aCanvas.style.display=b.classList.contains('on')?'block':'none'; g5a.resize(); });
+
+/* ---------- έλεγχος τιμών ---------- */
+function parseNum(s){
+  s=String(s).trim().replace(/\s/g,'').replace(/[−–]/g,'-'); if(!s) return NaN;
+  if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s=s.replace(/\./g,'');
+  return Number(s.replace(',','.'));
+}
+function checkInp(inp){ inp.classList.remove('ok','bad'); if(!inp.value.trim()) return;
+  const v=parseNum(inp.value), ex=parseFloat(inp.dataset.exp);
+  inp.classList.add(Math.abs(v-ex)<=Math.max(0.011,0.02*Math.abs(ex))?'ok':'bad'); }
+document.querySelectorAll('[data-check]').forEach(b=>b.addEventListener('click',()=>document.querySelectorAll('#'+b.dataset.check+' input').forEach(checkInp)));
+document.querySelectorAll('[data-clear]').forEach(b=>b.addEventListener('click',()=>document.querySelectorAll('#'+b.dataset.clear+' input').forEach(i=>{i.value='';i.classList.remove('ok','bad');})));
+document.querySelectorAll('[data-checkrow]').forEach(b=>b.addEventListener('click',()=>b.parentElement.querySelectorAll('input').forEach(checkInp)));
+document.querySelectorAll('input[data-exp]').forEach(i=>i.setAttribute('inputmode','decimal'));
+
+/* ---------- εμφάνιση απαντήσεων ---------- */
+document.querySelectorAll('[data-rev]').forEach(b=>{ const lbl=b.textContent;
+  b.addEventListener('click',()=>{ let n=b.nextElementSibling; while(n && !n.classList.contains('ans')) n=n.nextElementSibling; if(!n) return;
+    n.hidden=!n.hidden; b.textContent=n.hidden?lbl:'Απόκρυψη'; }); });
+
+/* ---------- επιλογές ---------- */
+document.querySelectorAll('.choices').forEach(box=>{ const ans=box.dataset.ans;
+  box.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+    if(b.dataset.c===ans){ box.querySelectorAll('button').forEach(x=>x.classList.remove('wrong')); b.classList.add('right');
+      const fb=box.nextElementSibling; if(fb && fb.classList.contains('fb')) fb.hidden=false; }
+    else b.classList.add('wrong'); })); });
+
+/* ---------- Σωστό / Λάθος ---------- */
+const TF=[
+  ['Η επιτάχυνση δείχνει πόσο γρήγορα αλλάζει η θέση ενός σώματος.',false,'Αυτό το δείχνει η ταχύτητα. Η επιτάχυνση δείχνει πόσο γρήγορα αλλάζει η ταχύτητα.'],
+  ['Μονάδα της επιτάχυνσης στο S.I. είναι το 1 m/s².',true,'Από τον ορισμό α = Δυ/Δt: (m/s) διά s.'],
+  ['Επιτάχυνση 3 m/s² σημαίνει ότι η ταχύτητα αλλάζει κατά 3 m/s σε κάθε δευτερόλεπτο.',true,'Αυτή είναι η φυσική σημασία της επιτάχυνσης.'],
+  ['Ένα σώμα με μεγάλη ταχύτητα έχει οπωσδήποτε μεγάλη επιτάχυνση.',false,'Ένα αεροπλάνο με σταθερή ταχύτητα 900 km/h έχει α = 0.'],
+  ['Ένα σώμα που κινείται ευθύγραμμα με σταθερή ταχύτητα έχει μηδενική επιτάχυνση.',true,'Αφού Δυ = 0, ισχύει και α = 0.'],
+  ['Τη στιγμή που ένα αυτοκίνητο ξεκινά από την ηρεμία, η επιτάχυνσή του είναι μηδέν.',false,'Η ταχύτητα είναι μηδέν, αλλά αλλάζει. Άρα η επιτάχυνση δεν είναι μηδέν.'],
+  ['Στην επιβραδυνόμενη κίνηση η ταχύτητα και η επιτάχυνση είναι αντίρροπες.',true,'Γι\' αυτό το μέτρο της ταχύτητας μειώνεται.'],
+  ['Στο διάγραμμα υ–t η κλίση της ευθείας δίνει την επιτάχυνση.',true,'Κλίση = Δυ/Δt = α.'],
+  ['Μια οριζόντια ευθεία στο διάγραμμα υ–t σημαίνει ότι το σώμα είναι ακίνητο.',false,'Σημαίνει σταθερή ταχύτητα. Ακίνητο είναι μόνο αν η ευθεία συμπίπτει με τον άξονα t (υ = 0).']
+];
+const tfBox=document.getElementById('tf'), tfScore=document.getElementById('tfscore'); let tfState=[];
+function renderTF(){ tfState=TF.map(()=>null); tfBox.innerHTML='';
+  TF.forEach((t,i)=>{ const row=document.createElement('div'); row.className='tf-row';
+    row.innerHTML=`<span class="n">${i+1}.</span><span>${t[0]}</span><span class="bt"><button data-v="1">Σ</button><button data-v="0">Λ</button></span><span class="ex" hidden></span>`;
+    row.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ if(tfState[i]!==null) return;
+      const v=b.dataset.v==='1', ok=v===t[1]; tfState[i]=ok; b.classList.add(ok?'right':'wrong');
+      if(!ok) row.querySelector(`button[data-v="${t[1]?1:0}"]`).classList.add('right');
+      const ex=row.querySelector('.ex'); ex.hidden=false; ex.innerHTML=(t[1]?'<b>Σωστό.</b> ':'<b>Λάθος.</b> ')+t[2]; updScore(); }));
+    tfBox.appendChild(row); });
+  updScore(); }
+function updScore(){ const a=tfState.filter(x=>x!==null).length, c=tfState.filter(x=>x).length; tfScore.textContent=`Σωστές: ${c} / ${a}  (σύνολο ${TF.length})`; }
+document.getElementById('tfreset').addEventListener('click',renderTF); renderTF();
+
+/* ---------- πλοήγηση ---------- */
+const steps=[...document.querySelectorAll('section.step')], nav=document.getElementById('stepnav'); let cur=0;
+steps.forEach((s,i)=>{ const b=document.createElement('button'); b.textContent=s.dataset.title; b.addEventListener('click',()=>go(i)); nav.appendChild(b); });
+const allCv=[car1.cv,car3.cv,g4,g4a,g5,g5a];
+function go(i){ cur=Math.max(0,Math.min(steps.length-1,i));
+  steps.forEach((s,j)=>s.classList.toggle('active',j===cur));
+  [...nav.children].forEach((b,j)=>{ b.classList.toggle('active',j===cur); if(j<cur) b.classList.add('done'); });
+  document.getElementById('prevBtn').style.visibility=cur===0?'hidden':'visible';
+  document.getElementById('nextBtn').style.visibility=cur===steps.length-1?'hidden':'visible';
+  document.getElementById('where').textContent=`Βήμα ${cur+1} από ${steps.length}`;
+  window.scrollTo(0,0); allCv.forEach(c=>c.resize()); }
+document.getElementById('prevBtn').addEventListener('click',()=>go(cur-1));
+document.getElementById('nextBtn').addEventListener('click',()=>go(cur+1));
+document.addEventListener('keydown',e=>{ if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if(e.key==='ArrowRight'||e.key==='PageDown') go(cur+1); if(e.key==='ArrowLeft'||e.key==='PageUp') go(cur-1); });
+let fs=20; const setFs=()=>document.documentElement.style.setProperty('--fs',fs+'px');
+document.getElementById('fsPlus').addEventListener('click',()=>{fs=Math.min(30,fs+2);setFs();});
+document.getElementById('fsMinus').addEventListener('click',()=>{fs=Math.max(14,fs-2);setFs();});
+document.getElementById('fullBtn').addEventListener('click',()=>{ if(!document.fullscreenElement) document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen(); else document.exitFullscreen(); });
+go(0);
+})();
+</script>
+</body>
+</html>
