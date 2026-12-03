@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Επανάληψη – Φυσική Β΄ Λυκείου (Κεφ. 1 & 2)</title>
+<style>
+  :root{
+    --bg:#f7f5f0; --ink:#1d2433; --muted:#5b6475; --accent:#1f5fae; --accent2:#c0452b;
+    --ok:#1f7a4a; --card:#ffffff; --line:#d9d4c7; --soft:#eaf1fa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI","Noto Sans","Helvetica Neue",Arial,sans-serif;}
+  body{display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:16px;padding:10px 22px;border-bottom:2px solid var(--line);background:#fff}
+  #sec{font-weight:700;color:var(--accent);font-size:20px;letter-spacing:.3px}
+  #count{color:var(--muted);font-size:18px;margin-left:auto}
+  #progress{height:6px;background:var(--line)}
+  #bar{height:100%;width:0;background:var(--accent);transition:width .3s}
+  main{flex:1;overflow:auto;padding:22px 48px 10px}
+  h1{font-size:44px;margin:4px 0 18px;line-height:1.15}
+  h2{font-size:36px;margin:4px 0 16px;line-height:1.2}
+  .big{font-size:30px;line-height:1.45}
+  .mid{font-size:26px;line-height:1.45}
+  .note{font-size:20px;color:var(--muted)}
+  .row{display:flex;gap:30px;align-items:flex-start;flex-wrap:wrap}
+  .row > div{flex:1;min-width:340px}
+  .solcol{max-height:calc(100vh - 190px);overflow:auto;padding-right:6px}
+  .solcol .step{font-size:23px;margin:8px 0;padding:8px 14px}
+  .step{display:none;margin:12px 0;padding:12px 18px;border-left:6px solid var(--accent);
+    background:var(--soft);border-radius:6px;font-size:26px;line-height:1.45;animation:fade .35s}
+  .step.shown{display:block}
+  .step.ans-true{border-color:var(--ok);background:#e6f4ec}
+  .step.ans-false{border-color:var(--accent2);background:#fbeae6}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .statement{font-size:34px;line-height:1.45;background:var(--card);border:2px solid var(--line);
+    border-radius:10px;padding:22px 26px;margin:6px 0 14px}
+  .vote{font-size:22px;color:var(--muted);margin-bottom:10px}
+  table{border-collapse:collapse;font-size:24px;margin:8px 0}
+  td,th{border:2px solid var(--line);padding:8px 14px;text-align:left;background:#fff}
+  th{background:#efece4}
+  svg{background:#fff;border:2px solid var(--line);border-radius:10px;max-width:100%;height:auto}
+  .tag{display:inline-block;background:var(--accent);color:#fff;border-radius:6px;padding:2px 10px;font-size:20px;margin-right:8px}
+  ul.plan{font-size:28px;line-height:1.7}
+  .q{font-size:27px;line-height:1.45;margin:6px 0}
+  footer{display:flex;gap:12px;align-items:center;padding:10px 22px;border-top:2px solid var(--line);background:#fff;flex-wrap:wrap}
+  button{font-size:22px;padding:12px 22px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+  button:active{transform:scale(.97)}
+  #reveal{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;min-width:200px}
+  #timer{font-size:30px;font-weight:700;min-width:110px;text-align:center;font-variant-numeric:tabular-nums;
+    padding:6px 12px;border-radius:10px;border:2px solid var(--line);cursor:pointer}
+  #timer.run{border-color:var(--accent);color:var(--accent)}
+  #timer.done{background:var(--accent2);color:#fff;border-color:var(--accent2);animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.5}}
+  .spacer{flex:1}
+  .hint{font-size:15px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div id="sec"></div>
+  <div id="count"></div>
+</header>
+<div id="progress"><div id="bar"></div></div>
+<main id="main"></main>
+<footer>
+  <button id="prev">◀ Πίσω</button>
+  <button id="reveal">Αποκάλυψη</button>
+  <button id="next">Επόμενο ▶</button>
+  <span class="spacer"></span>
+  <span class="hint">Χρονόμετρο:</span>
+  <button data-t="60">1′</button>
+  <button data-t="180">3′</button>
+  <button data-t="600">10′</button>
+  <div id="timer" title="Πάτημα: παύση / συνέχεια — διπλό πάτημα: μηδενισμός">–:–</div>
+  <button id="fs" title="Πλήρης οθόνη">⛶</button>
+</footer>
+
+<script>
+/* ---------- βοηθητικά για γραφήματα ---------- */
+function wave(fn, x0, y0, w, h){
+  let d = "";
+  for(let i=0;i<=200;i++){
+    const t = i/200;            // 0..1 -> 0..2T
+    const y = fn(t*4*Math.PI);  // δύο περίοδοι
+    d += (i?"L":"M") + (x0 + t*w).toFixed(1) + " " + (y0 - y*h).toFixed(1) + " ";
+  }
+  return d;
+}
+function axes(x0,y0,w,h,lab){
+  return `<line x1="${x0}" y1="${y0}" x2="${x0+w+10}" y2="${y0}" stroke="#333" stroke-width="2" marker-end="url(#ar)"/>
+          <line x1="${x0}" y1="${y0+h+10}" x2="${x0}" y2="${y0-h-14}" stroke="#333" stroke-width="2" marker-end="url(#ar)"/>
+          <text x="${x0+w+14}" y="${y0+6}" font-size="20">t</text>
+          <text x="${x0+12}" y="${y0-h-4}" font-size="22" font-weight="700">${lab}</text>`;
+}
+const DEFS = `<defs>
+  <marker id="ar" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+  <marker id="arB" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f5fae"/></marker>
+  <marker id="arR" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0452b"/></marker>
+  <marker id="arG" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f7a4a"/></marker>
+  <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#888" stroke-width="3"/></pattern>
+</defs>`;
+function spring(x1,x2,y,n,amp){ // οριζόντιο ελατήριο
+  let d=`M${x1} ${y} L${x1+10} ${y} `; const L=x2-x1-20;
+  for(let i=0;i<n;i++){ d+=`L${x1+10+L*(i+0.5)/n} ${y+(i%2?amp:-amp)} `; }
+  d+=`L${x2-10} ${y} L${x2} ${y}`; return `<path d="${d}" fill="none" stroke="#333" stroke-width="3"/>`;
+}
+function vspring(x,y1,y2,n,amp){ // κατακόρυφο ελατήριο
+  let d=`M${x} ${y1} L${x} ${y1+10} `; const L=y2-y1-20;
+  for(let i=0;i<n;i++){ d+=`L${x+(i%2?amp:-amp)} ${y1+10+L*(i+0.5)/n} `; }
+  d+=`L${x} ${y2-10} L${x} ${y2}`; return `<path d="${d}" fill="none" stroke="#333" stroke-width="3"/>`;
+}
+
+/* ---------- σχήματα ---------- */
+function parab(x0,y0,w,h){ let d=""; for(let i=0;i<=60;i++){const s=i/60; d+=(i?"L":"M")+(x0+w*s).toFixed(1)+" "+(y0+h*s*s).toFixed(1)+" ";} return d; }
+
+const FIG_DISK = `<svg viewBox="0 0 420 300" width="400">${DEFS}
+  <ellipse cx="200" cy="160" rx="160" ry="100" fill="#f3f6fb" stroke="#333" stroke-width="3"/>
+  <circle cx="200" cy="160" r="5" fill="#333"/><text x="180" y="150" font-size="22" font-weight="700">Ο</text>
+  <line x1="200" y1="160" x2="360" y2="160" stroke="#888" stroke-width="2" stroke-dasharray="6 5"/>
+  <circle cx="280" cy="160" r="8" fill="#1f5fae"/><text x="270" y="195" font-size="24" font-weight="700" fill="#1f5fae">Α</text>
+  <circle cx="360" cy="160" r="8" fill="#c0452b"/><text x="368" y="195" font-size="24" font-weight="700" fill="#c0452b">Β</text>
+  <text x="225" y="150" font-size="18">r</text><text x="300" y="150" font-size="18">r</text>
+  <path d="M120 70 A170 100 0 0 1 300 68" fill="none" stroke="#333" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="200" y="45" font-size="22">f = 2 Hz</text>
+  <text x="80" y="290" font-size="18" fill="#5b6475">ΟΑ = r = 10 cm · ΟΒ = 2r = 20 cm</text>
+</svg>`;
+
+const FIG_DRONE = `<svg viewBox="0 0 620 330" width="580">${DEFS}
+  <line x1="20" y1="290" x2="600" y2="290" stroke="#333" stroke-width="3"/>
+  <rect x="20" y="290" width="580" height="12" fill="url(#hatch)"/>
+  <rect x="95" y="42" width="50" height="14" rx="4" fill="#555"/>
+  <line x1="85" y1="38" x2="155" y2="38" stroke="#555" stroke-width="3"/>
+  <line x1="95" y1="38" x2="95" y2="44" stroke="#555" stroke-width="2"/><line x1="145" y1="38" x2="145" y2="44" stroke="#555" stroke-width="2"/>
+  <line x1="155" y1="50" x2="225" y2="50" stroke="#1f5fae" stroke-width="4" marker-end="url(#arB)"/>
+  <text x="165" y="40" font-size="20" fill="#1f5fae">υ₀ = 72 km/h</text>
+  <rect x="113" y="60" width="14" height="14" fill="#d8a24a" stroke="#333"/>
+  <path d="${parab(120,74,380,216)}" fill="none" stroke="#c0452b" stroke-width="3" stroke-dasharray="8 6"/>
+  <line x1="458" y1="243" x2="500" y2="289" stroke="#c0452b" stroke-width="5" marker-end="url(#arR)"/>
+  <text x="512" y="262" font-size="22" fill="#c0452b" font-weight="700">υ = ;</text>
+  <line x1="60" y1="178" x2="60" y2="66" stroke="#333" stroke-width="1.5" marker-end="url(#ar)"/><line x1="60" y1="178" x2="60" y2="290" stroke="#333" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="66" y="185" font-size="20">H = 80 m</text>
+  <circle cx="120" cy="290" r="5" fill="#333"/><text x="114" y="320" font-size="22" font-weight="700">Α</text>
+  <text x="290" y="320" font-size="20">x = ;</text>
+</svg>`;
+
+const FIG_BULLET = `<svg viewBox="0 0 620 300" width="580">${DEFS}
+  <text x="20" y="35" font-size="20" font-weight="700" fill="#5b6475">ΠΡΙΝ</text>
+  <line x1="20" y1="120" x2="600" y2="120" stroke="#333" stroke-width="2"/>
+  <rect x="60" y="82" width="26" height="10" rx="4" fill="#555"/>
+  <line x1="95" y1="87" x2="190" y2="87" stroke="#c0452b" stroke-width="4" marker-end="url(#arR)"/>
+  <text x="95" y="72" font-size="20" fill="#c0452b">υ₁ = 400 m/s</text>
+  <rect x="300" y="60" width="90" height="60" fill="#d8c9a8" stroke="#333" stroke-width="2"/>
+  <text x="318" y="96" font-size="20">M</text>
+  <text x="20" y="175" font-size="20" font-weight="700" fill="#5b6475">ΜΕΤΑ</text>
+  <line x1="20" y1="270" x2="600" y2="270" stroke="#333" stroke-width="2"/>
+  <rect x="330" y="210" width="90" height="60" fill="#d8c9a8" stroke="#333" stroke-width="2"/>
+  <text x="348" y="246" font-size="20">M</text>
+  <line x1="375" y1="200" x2="430" y2="200" stroke="#1f5fae" stroke-width="4" marker-end="url(#arB)"/>
+  <text x="436" y="206" font-size="20" fill="#1f5fae">V = ;</text>
+  <rect x="470" y="232" width="26" height="10" rx="4" fill="#555"/>
+  <line x1="502" y1="237" x2="560" y2="237" stroke="#c0452b" stroke-width="4" marker-end="url(#arR)"/>
+  <text x="470" y="290" font-size="20" fill="#c0452b">υ₂ = 100 m/s</text>
+  <text x="30" y="296" font-size="18" fill="#5b6475">λείο δάπεδο</text>
+</svg>`;
+
+/* ---------- περιεχόμενο ---------- */
+const T = (txt, cls="") => ({txt, cls});
+const S = [
+  { sec:"Επανάληψη", html:`
+    <h1>Επανάληψη: Οριζόντια βολή · Κυκλική κίνηση · Ορμή</h1>
+    <p class="mid">Φυσική Προσανατολισμού Β΄ Λυκείου · Κεφάλαια 1 & 2</p>
+    <ul class="plan">
+      <li><span class="tag">1</span> Ψηφοφορία Σ / Λ</li>
+      <li><span class="tag">2</span> Σκέψου – Συζήτησε – Πες</li>
+      <li><span class="tag">3</span> Δύο ασκήσεις σε ζευγάρια</li>
+      <li><span class="tag">4</span> Οι παγίδες που προσέχουμε</li>
+    </ul>`, steps:[] },
+
+  /* ---- ΜΕΡΟΣ 1 ---- */
+  { sec:"1 · Ψηφοφορία", html:`<h1>Μέρος 1 · Ψηφοφορία</h1>
+    <p class="big">Διαβάζουμε την πρόταση και ψηφίζουμε <b>όλοι μαζί</b>:</p>
+    <p class="big">☝️ 1 δάχτυλο = <b style="color:var(--ok)">Σωστό</b> &nbsp;&nbsp; ✌️ 2 δάχτυλα = <b style="color:var(--accent2)">Λάθος</b></p>
+    <p class="mid">Μετά την ψηφοφορία, όποιος έχει διαφορετική γνώμη εξηγεί γιατί.</p>`, steps:[] },
+
+  { sec:"1 · Ψηφοφορία", html:`<p class="vote">Πρόταση 1</p>
+    <div class="statement">Στην οριζόντια βολή το μέτρο της ταχύτητας του σώματος μένει σταθερό.</div>`,
+    steps:[T("<b>Λάθος.</b> Σταθερή μένει μόνο η <b>οριζόντια</b> συνιστώσα υ<sub>x</sub> = υ₀. Η κατακόρυφη υ<sub>y</sub> = g·t αυξάνεται, άρα αυξάνεται και το μέτρο υ = √(υ<sub>x</sub>² + υ<sub>y</sub>²).","ans-false")] },
+
+  { sec:"1 · Ψηφοφορία", html:`<p class="vote">Πρόταση 2</p>
+    <div class="statement">Από το ίδιο ύψος ρίχνουμε μια μπάλα οριζόντια και <b>την ίδια στιγμή</b> αφήνουμε μια δεύτερη να πέσει ελεύθερα. Φτάνουν ταυτόχρονα στο έδαφος.</div>`,
+    steps:[T("<b>Σωστό.</b> Αρχή ανεξαρτησίας των κινήσεων: κατακόρυφα και οι δύο κάνουν <b>ελεύθερη πτώση</b> (ίδια g, ίδια αρχική υ<sub>y</sub> = 0). Ο χρόνος πτώσης εξαρτάται <b>μόνο από το ύψος</b>: t = √(2h/g).","ans-true"),
+           T("Ερώτηση: έχουν και την ίδια επιτάχυνση; → <b>Ναι</b>, και οι δύο έχουν g.")] },
+
+  { sec:"1 · Ψηφοφορία", html:`<p class="vote">Πρόταση 3</p>
+    <div class="statement">Στην ομαλή κυκλική κίνηση η επιτάχυνση είναι μηδέν, αφού το μέτρο της ταχύτητας μένει σταθερό.</div>`,
+    steps:[T("<b>Λάθος.</b> Η <b>κατεύθυνση</b> της ταχύτητας αλλάζει συνεχώς, άρα υπάρχει <b>κεντρομόλος επιτάχυνση</b> α<sub>κ</sub> = υ²/r = ω²r, με κατεύθυνση προς το κέντρο.","ans-false")] },
+
+  { sec:"1 · Ψηφοφορία", html:`<p class="vote">Πρόταση 4</p>
+    <div class="statement">Η ορμή είναι μονόμετρο μέγεθος, όπως η κινητική ενέργεια.</div>`,
+    steps:[T("<b>Λάθος.</b> Η ορμή p = m·υ είναι <b>διάνυσμα</b> με την κατεύθυνση της ταχύτητας. Γι' αυτό στις πράξεις βάζουμε <b>πρόσημα</b>. Η κινητική ενέργεια είναι μονόμετρη.","ans-false")] },
+
+  { sec:"1 · Ψηφοφορία", html:`<p class="vote">Πρόταση 5</p>
+    <div class="statement">Σε μια πλαστική κρούση διατηρείται η ορμή του συστήματος, αλλά όχι η κινητική του ενέργεια.</div>`,
+    steps:[T("<b>Σωστό.</b> Η ορμή διατηρείται σε <b>κάθε</b> κρούση (μονωμένο σύστημα). Στην πλαστική μέρος της κινητικής ενέργειας γίνεται θερμότητα και ενέργεια παραμόρφωσης.","ans-true")] },
+
+  { sec:"1 · Ψηφοφορία", html:`<p class="vote">Πρόταση 6</p>
+    <div class="statement">Όταν ένα φορτηγό συγκρούεται με ένα μικρό αυτοκίνητο, το φορτηγό ασκεί στο αυτοκίνητο <b>μεγαλύτερη</b> δύναμη από αυτή που δέχεται από το αυτοκίνητο.</div>`,
+    steps:[T("<b>Λάθος.</b> 3ος νόμος του Νεύτωνα: οι δυνάμεις είναι <b>ίσες κατά μέτρο και αντίθετες</b>, σε κάθε στιγμή. Το αυτοκίνητο παθαίνει μεγαλύτερη μεταβολή ταχύτητας επειδή έχει <b>μικρότερη μάζα</b>, όχι επειδή δέχεται μεγαλύτερη δύναμη.","ans-false")] },
+
+  /* ---- ΜΕΡΟΣ 2 ---- */
+  { sec:"2 · Σκέψου – Συζήτησε – Πες", html:`<h1>Μέρος 2 · Σκέψου – Συζήτησε – Πες</h1>
+    <p class="big">1 λεπτό σκέψη <b>σε ζευγάρια</b> (πατήστε <b>1′</b> κάτω δεξιά).</p>
+    <p class="big">Μετά απαντά ένας μαθητής που διαλέγει ο καθηγητής, όχι όποιος σηκώσει χέρι.</p>`, steps:[] },
+
+  { sec:"2 · Μονάδες", html:`<h2>Μονάδες της ορμής</h2>
+    <p class="q">Ξεκινώντας από τους τύπους p = m·υ και ΣF = Δp/Δt, δείξτε ότι</p>
+    <p class="big" style="text-align:center;margin:24px 0"><b>1 N·s = 1 kg·m/s</b></p>`,
+    steps:[T("Από p = m·υ: μονάδα <b>kg·m/s</b>"),
+           T("Από ΣF = Δp/Δt ⇒ Δp = F·Δt: μονάδα <b>N·s</b>"),
+           T("Αφού 1 N = 1 kg·m/s² ⇒ 1 N·s = 1 kg·m/s² · s = <b>1 kg·m/s</b>. Και οι δύο γραφές είναι σωστές."),
+           T("Ερώτηση: είναι το <b>N/s</b> μονάδα ορμής; → <b>Όχι</b>, είναι μονάδα <b>ρυθμού μεταβολής δύναμης</b>.")] },
+
+  { sec:"2 · Κυκλική κίνηση", html:`<div class="row"><div>
+      <h2>Δύο σημεία, ένας δίσκος</h2>
+      <p class="q">Ο δίσκος περιστρέφεται με σταθερή συχνότητα f = 2 Hz. Συγκρίνετε για τα σημεία <b>Α</b> και <b>Β</b>:</p>
+      <p class="q">T, &nbsp;ω, &nbsp;υ, &nbsp;α<sub>κ</sub></p>
+      <p class="q">Ποια είναι ίδια και ποια διαφέρουν;</p>
+    </div><div class="solcol">${FIG_DISK}@@STEPS@@</div></div>`,
+    steps:[T("Όλα τα σημεία του δίσκου κάνουν έναν κύκλο στον <b>ίδιο χρόνο</b> ⇒ <b>T, f, ω ίδια</b>: T = 1/f = 0,5 s, ω = 2πf = 4π rad/s"),
+           T("υ = ω·r ⇒ <b>υ<sub>Β</sub> = 2·υ<sub>Α</sub></b> (υ<sub>Α</sub> = 0,4π ≈ 1,26 m/s, υ<sub>Β</sub> ≈ 2,51 m/s)"),
+           T("α<sub>κ</sub> = ω²·r ⇒ <b>α<sub>κ,Β</sub> = 2·α<sub>κ,Α</sub></b>"),
+           T("Παγίδα: με τον τύπο α<sub>κ</sub> = υ²/r φαίνεται σαν να «μικραίνει» με το r. Όμως εδώ αλλάζει και η υ! Για σημεία του ίδιου στερεού χρησιμοποιούμε <b>ω²r</b>.")] },
+
+  { sec:"2 · Οριζόντια βολή", html:`<h2>Από ψηλότερα ή πιο γρήγορα;</h2>
+    <p class="q"><b>(α)</b> Δύο μπάλες ρίχνονται οριζόντια με την <b>ίδια</b> υ₀, από ύψη <b>h</b> και <b>4h</b>. Ποιος είναι ο λόγος των χρόνων πτώσης και ο λόγος των οριζόντιων αποστάσεων;</p>
+    <p class="q"><b>(β)</b> Δύο μπάλες ρίχνονται από το <b>ίδιο</b> ύψος με υ₀ και 2υ₀. Τι αλλάζει;</p>`,
+    steps:[T("<b>(α)</b> t = √(2h/g) ⇒ t ∝ √h ⇒ <b>t₂ = 2·t₁</b>"),
+           T("x = υ₀·t ⇒ <b>x₂ = 2·x₁</b>"),
+           T("<b>(β)</b> Ίδιο ύψος ⇒ <b>ίδιος χρόνος</b> πτώσης και κάθε στιγμή <b>ίδιο ύψος</b> από το έδαφος (ίδια y = ½gt²)"),
+           T("Αλλάζει μόνο η οριζόντια κίνηση: x = υ₀·t ⇒ η δεύτερη πάει <b>διπλάσια</b> απόσταση. Άρα <b>δεν</b> βρίσκονται στην ίδια κατακόρυφο.")] },
+
+  { sec:"2 · Ορμή & ενέργεια", html:`<h2>Ορμή και κινητική ενέργεια</h2>
+    <p class="q">Δύο σώματα έχουν την <b>ίδια ορμή</b> p. Οι μάζες τους είναι <b>m</b> και <b>4m</b>.</p>
+    <p class="q">Ποιο έχει μεγαλύτερη κινητική ενέργεια και πόσες φορές;</p>`,
+    steps:[T("Χρήσιμος τύπος: K = ½mυ² = (mυ)²/(2m) ⇒ <b>K = p²/(2m)</b>"),
+           T("Ίδιο p ⇒ K ∝ 1/m ⇒ K₁/K₂ = 4m/m = <b>4</b>. Το <b>ελαφρύτερο</b> έχει 4 φορές μεγαλύτερη K."),
+           T("Πότε βοηθά αυτός ο τύπος; Όταν η <b>ορμή μένει ίδια</b> αλλά αλλάζει η μάζα, όπως στην <b>πλαστική κρούση</b>. Θα το δούμε στην επόμενη διαφάνεια.")] },
+
+  { sec:"2 · Πλαστική κρούση", html:`<h2>Πόση ενέργεια χάνεται;</h2>
+    <p class="q">Σώμα μάζας m με κινητική ενέργεια <b>K</b> κινείται σε λείο δάπεδο. Χτυπά <b>ακίνητο</b> σώμα <b>ίσης μάζας</b> m και κολλάνε (πλαστική κρούση).</p>
+    <p class="q">Τι μέρος της K χάνεται;</p>`,
+    steps:[T("Ορμή πριν = ορμή μετά = <b>p</b> (το ακίνητο δεν έχει ορμή)"),
+           T("Πριν: K = p²/(2m) &nbsp;·&nbsp; Μετά: K′ = p²/(2·2m) = <b>K/2</b>"),
+           T("Απώλεια: K − K/2 = <b>K/2</b>, δηλαδή το <b>50%</b>"),
+           T("Τώρα εσείς: αν το ακίνητο σώμα είχε μάζα <b>3m</b>, πόση θα ήταν η απώλεια;"),
+           T("K′ = p²/(2·4m) = K/4 ⇒ απώλεια = <b>3K/4</b>. Όσο πιο βαρύ το ακίνητο σώμα, τόσο <b>μεγαλύτερη</b> η απώλεια.")] },
+
+  /* ---- ΜΕΡΟΣ 3 ---- */
+  { sec:"3 · Ασκήσεις", html:`<h1>Μέρος 3 · Ασκήσεις σε ζευγάρια</h1>
+    <p class="big">Λύνουμε στο τετράδιο σε ζευγάρια (πατήστε <b>10′</b>).</p>
+    <p class="big">Ένας μαθητής λύνει στον πίνακα. Η λύση εμφανίζεται <b>βήμα-βήμα</b> με το κουμπί «Αποκάλυψη».</p>`, steps:[] },
+
+  { sec:"3 · Άσκηση Α – Οριζόντια βολή", html:`<div class="row"><div>
+      <h2>Άσκηση Α · Το drone και το πακέτο</h2>
+      <p class="q" style="font-size:24px">Ένα drone πετά οριζόντια σε σταθερό ύψος H = 80 m με σταθερή ταχύτητα 72 km/h. Τη στιγμή που περνά πάνω από το σημείο Α του εδάφους αφήνει ένα πακέτο. g = 10 m/s², αμελούμε την αντίσταση του αέρα.</p>
+      <p class="q" style="font-size:24px">α) Πόσο διαρκεί η πτώση και σε ποια απόσταση από το Α πέφτει το πακέτο;<br>
+      β) Ποια είναι η ταχύτητα του πακέτου στο έδαφος (μέτρο και κατεύθυνση);<br>
+      γ) Πού βρίσκεται το drone όταν το πακέτο φτάνει στο έδαφος; Τι τροχιά «βλέπει» η κάμερα του drone;</p>
+    </div><div class="solcol">${FIG_DRONE}@@STEPS@@</div></div>`,
+    steps:[T("Πρώτα οι μονάδες: υ₀ = 72 km/h = 72/3,6 = <b>20 m/s</b>"),
+           T("<b>α)</b> Κατακόρυφα: ελεύθερη πτώση ⇒ H = ½gt² ⇒ 80 = 5t² ⇒ <b>t = 4 s</b>"),
+           T("Οριζόντια: ευθύγραμμη ομαλή ⇒ x = υ₀·t = 20·4 = <b>80 m</b>"),
+           T("<b>β)</b> υ<sub>x</sub> = υ₀ = 20 m/s &nbsp;·&nbsp; υ<sub>y</sub> = g·t = 40 m/s"),
+           T("υ = √(20² + 40²) = √2000 = <b>20√5 ≈ 44,7 m/s</b>"),
+           T("Κατεύθυνση: εφθ = υ<sub>y</sub>/υ<sub>x</sub> = 40/20 = <b>2</b> (θ ≈ 63° κάτω από την οριζόντια)"),
+           T("<b>γ)</b> Πακέτο και drone έχουν <b>την ίδια οριζόντια ταχύτητα</b> 20 m/s ⇒ το drone είναι <b>ακριβώς πάνω</b> από το σημείο πρόσκρουσης"),
+           T("Για την κάμερα του drone: <b>ευθεία κατακόρυφη</b> πτώση. Για παρατηρητή στο έδαφος: <b>παραβολή</b>.")] },
+
+  { sec:"3 · Άσκηση Β – Διάτρηση", html:`<div class="row"><div>
+      <h2>Άσκηση Β · Η σφαίρα που διαπερνά</h2>
+      <p class="q" style="font-size:24px">Σφαίρα μάζας m = 20 g κινείται οριζόντια με υ₁ = 400 m/s και διαπερνά ξύλινο κιβώτιο M = 1 kg, ακίνητο σε λείο δάπεδο. Η διάτρηση διαρκεί Δt = 0,002 s και η σφαίρα βγαίνει με υ₂ = 100 m/s. Θεωρούμε τα σώματα υλικά σημεία.</p>
+      <p class="q" style="font-size:24px">α) Πόση είναι η μεταβολή της ορμής της σφαίρας (μέτρο, κατεύθυνση);<br>
+      β) Πόση μέση δύναμη δέχεται η σφαίρα και πόση το κιβώτιο;<br>
+      γ) Με ποια ταχύτητα κινείται το κιβώτιο μετά;<br>
+      δ) Πόση μηχανική ενέργεια χάνεται;</p>
+    </div><div class="solcol">${FIG_BULLET}@@STEPS@@</div></div>`,
+    steps:[T("Θετική φορά = φορά κίνησης της σφαίρας. Μονάδες: m = 20 g = <b>0,02 kg</b>"),
+           T("<b>α)</b> Δp = m(υ₂ − υ₁) = 0,02·(100 − 400) = <b>−6 kg·m/s</b> ⇒ μέτρο 6 kg·m/s, κατεύθυνση <b>αντίθετη</b> της κίνησης"),
+           T("<b>β)</b> Στη σφαίρα: F = Δp/Δt = −6/0,002 = <b>−3000 N</b> (αντίθετη της κίνησης)"),
+           T("Στο κιβώτιο (3ος νόμος): <b>+3000 N</b>, ίδιο μέτρο, κατεύθυνση <b>ίδια</b> με την κίνηση της σφαίρας"),
+           T("<b>γ)</b> Διατήρηση ορμής: 0,02·400 = 0,02·100 + 1·V ⇒ 8 = 2 + V ⇒ <b>V = 6 m/s</b>"),
+           T("Έλεγχος: Δp<sub>κιβ</sub> = 1·6 = +6 kg·m/s = −Δp<sub>σφ</sub> ✓"),
+           T("<b>δ)</b> K<sub>πριν</sub> = ½·0,02·400² = <b>1600 J</b>"),
+           T("K<sub>μετά</sub> = ½·0,02·100² + ½·1·6² = 100 + 18 = <b>118 J</b>"),
+           T("Απώλεια = 1600 − 118 = <b>1482 J</b> (θερμότητα, παραμόρφωση του ξύλου)")] },
+
+  /* ---- ΜΕΡΟΣ 4 ---- */
+  { sec:"4 · Οι παγίδες", html:`<h1>Μέρος 4 · Μία παγίδα που θα προσέξω αύριο</h1>
+    <p class="mid">Κάθε μαθητής λέει μία. Τις συγκεντρώνουμε:</p>`,
+    steps:[T("Μονάδες S.I. πριν από όλα: <b>km/h ÷ 3,6 = m/s</b> &nbsp;·&nbsp; <b>g → kg</b>"),
+           T("Οριζόντια βολή: οι δύο κινήσεις είναι <b>ανεξάρτητες</b>. Ο χρόνος πτώσης εξαρτάται <b>μόνο από το ύψος</b>."),
+           T("Ταχύτητα στο έδαφος: <b>μέτρο</b> με Πυθαγόρειο <b>και κατεύθυνση</b> με εφθ = υ<sub>y</sub>/υ<sub>x</sub>."),
+           T("Σημεία του ίδιου στερεού: <b>ίδια T, f, ω</b>. Διαφέρουν υ = ωr και α<sub>κ</sub> = ω²r."),
+           T("Ορμή = <b>διάνυσμα</b>: ορίζουμε θετική φορά και βάζουμε πρόσημα. Δp = p<sub>τελ</sub> − p<sub>αρχ</sub>. Μονάδα: kg·m/s = N·s."),
+           T("ΣF = Δp/Δt &nbsp;·&nbsp; 3ος νόμος: <b>ίσες και αντίθετες</b> δυνάμεις στα δύο σώματα."),
+           T("Κρούσεις: η ορμή διατηρείται πάντα, η K όχι (πλαστική, διάτρηση). Χρήσιμο: <b>K = p²/(2m)</b>.")] },
+
+  { sec:"Τέλος", html:`<div style="text-align:center;margin-top:12vh">
+      <h1 style="font-size:60px">Καλή επιτυχία στο διαγώνισμα!</h1>
+      <p class="big">Ξεκούραση, ύπνος, και διαβάζουμε <b>προσεκτικά</b> την εκφώνηση.</p></div>`, steps:[] }
+];
+
+/* ---------- μηχανή παρουσίασης ---------- */
+let cur = 0, shown = 0;
+const $ = id => document.getElementById(id);
+function render(){
+  const s = S[cur];
+  $("sec").textContent = s.sec;
+  $("count").textContent = (cur+1) + " / " + S.length;
+  $("bar").style.width = ((cur+1)/S.length*100) + "%";
+  let st = "";
+  s.steps.forEach((x,i)=>{ st += `<div class="step ${x.cls} ${i<shown?'shown':''}">${x.txt}</div>`; });
+  $("main").innerHTML = s.html.includes("@@STEPS@@") ? s.html.replace("@@STEPS@@", st) : s.html + st;
+  $("main").scrollTop = 0;
+  updateRevealBtn();
+}
+function updateRevealBtn(){
+  const n = S[cur].steps.length;
+  const b = $("reveal");
+  if(n===0){ b.textContent = "Επόμενο ▶"; }
+  else if(shown<n){ b.textContent = `Αποκάλυψη (${shown}/${n})`; }
+  else { b.textContent = "Επόμενο ▶"; }
+}
+function reveal(){
+  const n = S[cur].steps.length;
+  if(shown < n){
+    const el = document.querySelectorAll(".step")[shown];
+    el.classList.add("shown"); shown++;
+    el.scrollIntoView({behavior:"smooth", block:"nearest"});
+    updateRevealBtn();
+  } else next();
+}
+function next(){ if(cur < S.length-1){ cur++; shown=0; render(); } }
+function prev(){ if(cur > 0){ cur--; shown=0; render(); } }
+$("next").onclick = next; $("prev").onclick = prev; $("reveal").onclick = reveal;
+document.addEventListener("keydown", e=>{
+  if(e.key==="ArrowRight"||e.key==="PageDown"){ next(); e.preventDefault(); }
+  else if(e.key==="ArrowLeft"||e.key==="PageUp"){ prev(); e.preventDefault(); }
+  else if(e.key===" "||e.key==="Enter"){ reveal(); e.preventDefault(); }
+});
+$("fs").onclick = ()=>{
+  if(!document.fullscreenElement){ (document.documentElement.requestFullscreen||function(){}).call(document.documentElement); }
+  else { document.exitFullscreen(); }
+};
+
+/* ---------- χρονόμετρο ---------- */
+let left = 0, tick = null, paused = false;
+function fmt(t){ return Math.floor(t/60) + ":" + String(t%60).padStart(2,"0"); }
+function beep(){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    [0,0.35,0.7].forEach(d=>{
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.25, ctx.currentTime+d);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+d+0.3);
+      o.start(ctx.currentTime+d); o.stop(ctx.currentTime+d+0.3);
+    });
+  }catch(e){}
+}
+function startTimer(sec){
+  clearInterval(tick); left = sec; paused = false;
+  const el = $("timer"); el.className = "run"; el.textContent = fmt(left);
+  tick = setInterval(()=>{
+    if(paused) return;
+    left--; el.textContent = fmt(Math.max(left,0));
+    if(left<=0){ clearInterval(tick); el.className = "done"; el.textContent = "Τέλος!"; beep(); }
+  },1000);
+}
+document.querySelectorAll("button[data-t]").forEach(b=> b.onclick = ()=> startTimer(+b.dataset.t));
+$("timer").onclick = ()=>{ if(left>0){ paused = !paused; $("timer").className = paused ? "" : "run"; } };
+$("timer").ondblclick = ()=>{ clearInterval(tick); left=0; $("timer").className=""; $("timer").textContent="–:–"; };
+
+render();
+</script>
+</body>
+</html>

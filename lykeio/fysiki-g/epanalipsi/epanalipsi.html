@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Επανάληψη – Κρούσεις, Στερεό, Ταλαντώσεις</title>
+<style>
+  :root{
+    --bg:#f7f5f0; --ink:#1d2433; --muted:#5b6475; --accent:#1f5fae; --accent2:#c0452b;
+    --ok:#1f7a4a; --card:#ffffff; --line:#d9d4c7; --soft:#eaf1fa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI","Noto Sans","Helvetica Neue",Arial,sans-serif;}
+  body{display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:16px;padding:10px 22px;border-bottom:2px solid var(--line);background:#fff}
+  #sec{font-weight:700;color:var(--accent);font-size:20px;letter-spacing:.3px}
+  #count{color:var(--muted);font-size:18px;margin-left:auto}
+  #progress{height:6px;background:var(--line)}
+  #bar{height:100%;width:0;background:var(--accent);transition:width .3s}
+  main{flex:1;overflow:auto;padding:22px 48px 10px}
+  h1{font-size:44px;margin:4px 0 18px;line-height:1.15}
+  h2{font-size:36px;margin:4px 0 16px;line-height:1.2}
+  .big{font-size:30px;line-height:1.45}
+  .mid{font-size:26px;line-height:1.45}
+  .note{font-size:20px;color:var(--muted)}
+  .row{display:flex;gap:30px;align-items:flex-start;flex-wrap:wrap}
+  .row > div{flex:1;min-width:340px}
+  .solcol{max-height:calc(100vh - 190px);overflow:auto;padding-right:6px}
+  .solcol .step{font-size:23px;margin:8px 0;padding:8px 14px}
+  .step{display:none;margin:12px 0;padding:12px 18px;border-left:6px solid var(--accent);
+    background:var(--soft);border-radius:6px;font-size:26px;line-height:1.45;animation:fade .35s}
+  .step.shown{display:block}
+  .step.ans-true{border-color:var(--ok);background:#e6f4ec}
+  .step.ans-false{border-color:var(--accent2);background:#fbeae6}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .statement{font-size:34px;line-height:1.45;background:var(--card);border:2px solid var(--line);
+    border-radius:10px;padding:22px 26px;margin:6px 0 14px}
+  .vote{font-size:22px;color:var(--muted);margin-bottom:10px}
+  table{border-collapse:collapse;font-size:24px;margin:8px 0}
+  td,th{border:2px solid var(--line);padding:8px 14px;text-align:left;background:#fff}
+  th{background:#efece4}
+  svg{background:#fff;border:2px solid var(--line);border-radius:10px;max-width:100%;height:auto}
+  .tag{display:inline-block;background:var(--accent);color:#fff;border-radius:6px;padding:2px 10px;font-size:20px;margin-right:8px}
+  ul.plan{font-size:28px;line-height:1.7}
+  .q{font-size:27px;line-height:1.45;margin:6px 0}
+  footer{display:flex;gap:12px;align-items:center;padding:10px 22px;border-top:2px solid var(--line);background:#fff;flex-wrap:wrap}
+  button{font-size:22px;padding:12px 22px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+  button:active{transform:scale(.97)}
+  #reveal{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;min-width:200px}
+  #timer{font-size:30px;font-weight:700;min-width:110px;text-align:center;font-variant-numeric:tabular-nums;
+    padding:6px 12px;border-radius:10px;border:2px solid var(--line);cursor:pointer}
+  #timer.run{border-color:var(--accent);color:var(--accent)}
+  #timer.done{background:var(--accent2);color:#fff;border-color:var(--accent2);animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.5}}
+  .spacer{flex:1}
+  .hint{font-size:15px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div id="sec"></div>
+  <div id="count"></div>
+</header>
+<div id="progress"><div id="bar"></div></div>
+<main id="main"></main>
+<footer>
+  <button id="prev">◀ Πίσω</button>
+  <button id="reveal">Αποκάλυψη</button>
+  <button id="next">Επόμενο ▶</button>
+  <span class="spacer"></span>
+  <span class="hint">Χρονόμετρο:</span>
+  <button data-t="60">1′</button>
+  <button data-t="180">3′</button>
+  <button data-t="600">10′</button>
+  <div id="timer" title="Πάτημα: παύση / συνέχεια — διπλό πάτημα: μηδενισμός">–:–</div>
+  <button id="fs" title="Πλήρης οθόνη">⛶</button>
+</footer>
+
+<script>
+/* ---------- βοηθητικά για γραφήματα ---------- */
+function wave(fn, x0, y0, w, h){
+  let d = "";
+  for(let i=0;i<=200;i++){
+    const t = i/200;            // 0..1 -> 0..2T
+    const y = fn(t*4*Math.PI);  // δύο περίοδοι
+    d += (i?"L":"M") + (x0 + t*w).toFixed(1) + " " + (y0 - y*h).toFixed(1) + " ";
+  }
+  return d;
+}
+function axes(x0,y0,w,h,lab){
+  return `<line x1="${x0}" y1="${y0}" x2="${x0+w+10}" y2="${y0}" stroke="#333" stroke-width="2" marker-end="url(#ar)"/>
+          <line x1="${x0}" y1="${y0+h+10}" x2="${x0}" y2="${y0-h-14}" stroke="#333" stroke-width="2" marker-end="url(#ar)"/>
+          <text x="${x0+w+14}" y="${y0+6}" font-size="20">t</text>
+          <text x="${x0+12}" y="${y0-h-4}" font-size="22" font-weight="700">${lab}</text>`;
+}
+const DEFS = `<defs>
+  <marker id="ar" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+  <marker id="arB" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f5fae"/></marker>
+  <marker id="arR" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0452b"/></marker>
+  <marker id="arG" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f7a4a"/></marker>
+  <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#888" stroke-width="3"/></pattern>
+</defs>`;
+function spring(x1,x2,y,n,amp){ // οριζόντιο ελατήριο
+  let d=`M${x1} ${y} L${x1+10} ${y} `; const L=x2-x1-20;
+  for(let i=0;i<n;i++){ d+=`L${x1+10+L*(i+0.5)/n} ${y+(i%2?amp:-amp)} `; }
+  d+=`L${x2-10} ${y} L${x2} ${y}`; return `<path d="${d}" fill="none" stroke="#333" stroke-width="3"/>`;
+}
+function vspring(x,y1,y2,n,amp){ // κατακόρυφο ελατήριο
+  let d=`M${x} ${y1} L${x} ${y1+10} `; const L=y2-y1-20;
+  for(let i=0;i<n;i++){ d+=`L${x+(i%2?amp:-amp)} ${y1+10+L*(i+0.5)/n} `; }
+  d+=`L${x} ${y2-10} L${x} ${y2}`; return `<path d="${d}" fill="none" stroke="#333" stroke-width="3"/>`;
+}
+
+/* ---------- σχήματα ---------- */
+const FIG_TORQUE = `<svg viewBox="0 0 600 300" width="560">${DEFS}
+  <text x="20" y="30" font-size="18" fill="#5b6475">Κάτοψη – κατακόρυφος άξονας στο Α</text>
+  <rect x="80" y="143" width="400" height="14" rx="4" fill="#c9d6e8" stroke="#333" stroke-width="2"/>
+  <circle cx="80" cy="150" r="11" fill="#fff" stroke="#333" stroke-width="3"/><circle cx="80" cy="150" r="3" fill="#333"/>
+  <text x="56" y="190" font-size="24" font-weight="700">Α</text>
+  <text x="470" y="190" font-size="24" font-weight="700">Γ</text>
+  <circle cx="280" cy="150" r="4" fill="#333"/><text x="262" y="132" font-size="18" fill="#5b6475">μέσο</text>
+  <line x1="280" y1="157" x2="280" y2="260" stroke="#c0452b" stroke-width="4" marker-end="url(#arR)"/>
+  <text x="294" y="232" font-size="24" fill="#c0452b" font-weight="700">F</text>
+  <line x1="480" y1="150" x2="535" y2="55" stroke="#c0452b" stroke-width="4" marker-end="url(#arR)"/>
+  <text x="545" y="65" font-size="24" fill="#c0452b" font-weight="700">F</text>
+  <line x1="480" y1="150" x2="570" y2="150" stroke="#888" stroke-width="2" stroke-dasharray="6 5"/>
+  <path d="M525 150 A45 45 0 0 0 502.5 111" fill="none" stroke="#333" stroke-width="2"/>
+  <text x="528" y="128" font-size="20">60°</text>
+  <text x="250" y="290" font-size="20" fill="#5b6475">ΑΓ = L</text>
+</svg>`;
+
+const FIG_WHEEL = `<svg viewBox="0 0 520 300" width="480">${DEFS}
+  <line x1="20" y1="250" x2="500" y2="250" stroke="#333" stroke-width="3"/>
+  <rect x="20" y="250" width="480" height="14" fill="url(#hatch)"/>
+  <circle cx="220" cy="150" r="100" fill="#f3f6fb" stroke="#333" stroke-width="3"/>
+  <circle cx="220" cy="150" r="5" fill="#333"/>
+  <line x1="220" y1="150" x2="290" y2="150" stroke="#1f5fae" stroke-width="4" marker-end="url(#arB)"/>
+  <text x="232" y="140" font-size="20" fill="#1f5fae">υcm = 4 m/s</text>
+  <circle cx="220" cy="50" r="7" fill="#c0452b"/><text x="232" y="40" font-size="24" fill="#c0452b" font-weight="700">Π: ;</text>
+  <circle cx="220" cy="250" r="7" fill="#c0452b"/><text x="232" y="240" font-size="24" fill="#c0452b" font-weight="700">Ε: ;</text>
+  <circle cx="320" cy="150" r="7" fill="#c0452b"/><text x="334" y="158" font-size="24" fill="#c0452b" font-weight="700">Μ: ;</text>
+  <path d="M150 85 A95 95 0 0 1 290 85" fill="none" stroke="#333" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="208" y="80" font-size="20">ω</text>
+</svg>`;
+
+const FIG_SPRINGS = `<svg viewBox="0 0 620 170" width="600">${DEFS}
+  <rect x="10" y="40" width="20" height="100" fill="url(#hatch)" stroke="#333"/>
+  <rect x="590" y="40" width="20" height="100" fill="url(#hatch)" stroke="#333"/>
+  <line x1="10" y1="140" x2="610" y2="140" stroke="#333" stroke-width="2"/>
+  ${spring(30,180,100,10,14)}
+  <rect x="180" y="75" width="50" height="50" fill="#d8c9a8" stroke="#333" stroke-width="2"/>
+  <line x1="230" y1="100" x2="390" y2="100" stroke="#333" stroke-width="2"/>
+  <text x="285" y="90" font-size="18" fill="#5b6475">νήμα</text>
+  <rect x="390" y="75" width="50" height="50" fill="#b9bfc9" stroke="#333" stroke-width="2"/>
+  ${spring(440,590,100,10,14)}
+  <text x="92" y="66" font-size="24" font-weight="700">k</text>
+  <text x="498" y="66" font-size="24" font-weight="700">2k</text>
+  <text x="185" y="160" font-size="20">σώμα 1</text>
+  <text x="392" y="160" font-size="20">σώμα 2</text>
+</svg>`;
+
+const FIG_SHM = `<svg viewBox="0 0 620 380" width="580">${DEFS}
+  ${axes(50,95,520,70,"x")}
+  <path d="${wave(p=>-Math.cos(p),50,95,520,70)}" fill="none" stroke="#1f5fae" stroke-width="4"/>
+  <text x="18" y="30" font-size="18" fill="#5b6475">+A</text><text x="18" y="172" font-size="18" fill="#5b6475">−A</text>
+  ${axes(50,280,520,70,"υ")}
+  <path d="${wave(p=>Math.sin(p),50,280,520,70)}" fill="none" stroke="#c0452b" stroke-width="4"/>
+  <text x="2" y="216" font-size="18" fill="#5b6475">+ωA</text><text x="2" y="358" font-size="18" fill="#5b6475">−ωA</text>
+</svg>`;
+
+const FIG_PROB_A = `<svg viewBox="0 0 600 290" width="560">${DEFS}
+  <line x1="20" y1="250" x2="580" y2="250" stroke="#333" stroke-width="3"/>
+  <text x="30" y="276" font-size="20" fill="#5b6475">λείο δάπεδο</text>
+  <rect x="270" y="190" width="150" height="45" rx="4" fill="#d8c9a8" stroke="#333" stroke-width="2"/>
+  <circle cx="300" cy="242" r="8" fill="#555"/><circle cx="390" cy="242" r="8" fill="#555"/>
+  <text x="300" y="220" font-size="20">m₂ = 0,8 kg</text>
+  <line x1="425" y1="212" x2="505" y2="212" stroke="#1f5fae" stroke-width="4" marker-end="url(#arB)"/>
+  <text x="432" y="196" font-size="20" fill="#1f5fae">υ₂ = 2 m/s</text>
+  <circle cx="150" cy="50" r="14" fill="#c0452b"/>
+  <text x="22" y="57" font-size="20">m₁ = 0,2 kg</text>
+  <line x1="150" y1="50" x2="215" y2="162" stroke="#c0452b" stroke-width="4" marker-end="url(#arR)"/>
+  <text x="200" y="110" font-size="20" fill="#c0452b">υ₁ = 10 m/s</text>
+  <line x1="150" y1="50" x2="240" y2="50" stroke="#888" stroke-width="2" stroke-dasharray="6 5"/>
+  <path d="M195 50 A45 45 0 0 1 172.5 89" fill="none" stroke="#333" stroke-width="2"/>
+  <text x="196" y="80" font-size="20">60°</text>
+</svg>`;
+
+const FIG_PROB_B = `<svg viewBox="0 0 640 360" width="600">${DEFS}
+  <rect x="30" y="140" width="22" height="120" fill="url(#hatch)" stroke="#333"/>
+  <rect x="52" y="193" width="420" height="14" rx="3" fill="#c9d6e8" stroke="#333" stroke-width="2"/>
+  <circle cx="58" cy="200" r="9" fill="#fff" stroke="#333" stroke-width="3"/>
+  <text x="56" y="240" font-size="24" font-weight="700">Α</text>
+  <polygon points="262,207 242,262 282,262" fill="#d8c9a8" stroke="#333" stroke-width="2"/>
+  <rect x="222" y="262" width="80" height="10" fill="url(#hatch)"/>
+  <text x="254" y="295" font-size="24" font-weight="700">Κ</text>
+  <text x="458" y="236" font-size="24" font-weight="700">Γ</text>
+  <line x1="465" y1="193" x2="465" y2="60" stroke="#333" stroke-width="2"/>
+  <line x1="485" y1="20" x2="485" y2="40" stroke="#333" stroke-width="3"/>
+  <rect x="440" y="10" width="90" height="10" fill="url(#hatch)"/>
+  <circle cx="485" cy="60" r="20" fill="#eee" stroke="#333" stroke-width="3"/><circle cx="485" cy="60" r="4" fill="#333"/>
+  <line x1="505" y1="60" x2="505" y2="110" stroke="#333" stroke-width="2"/>
+  ${vspring(505,110,240,10,13)}
+  <rect x="485" y="240" width="40" height="36" fill="#1f5fae" stroke="#333" stroke-width="2"/>
+  <text x="535" y="265" font-size="22" font-weight="700">m</text>
+  <text x="525" y="180" font-size="22" font-weight="700">k</text>
+  <text x="150" y="180" font-size="22" font-weight="700">M, L</text>
+  <text x="120" y="330" font-size="18" fill="#5b6475">Κ στο μέσο της ΑΓ · λείο στήριγμα · λεία τροχαλία</text>
+</svg>`;
+
+/* ---------- περιεχόμενο ---------- */
+const T = (txt, cls="") => ({txt, cls});
+const S = [
+  { sec:"Επανάληψη", html:`
+    <h1>Επανάληψη: Κρούσεις · Στερεό · Ταλαντώσεις</h1>
+    <p class="mid">Φυσική Προσανατολισμού Γ΄ Λυκείου</p>
+    <ul class="plan">
+      <li><span class="tag">1</span> Ψηφοφορία Σ / Λ</li>
+      <li><span class="tag">2</span> Σκέψου – Συζήτησε – Πες</li>
+      <li><span class="tag">3</span> Δύο ασκήσεις σε ζευγάρια</li>
+      <li><span class="tag">4</span> Οι παγίδες που προσέχουμε</li>
+    </ul>`, steps:[] },
+
+  /* ---- ΜΕΡΟΣ 1 ---- */
+  { sec:"1 · Ψηφοφορία", html:`<h1>Μέρος 1 · Ψηφοφορία</h1>
+    <p class="big">Διαβάζουμε την πρόταση και ψηφίζουμε <b>όλοι μαζί</b>:</p>
+    <p class="big">☝️ 1 δάχτυλο = <b style="color:var(--ok)">Σωστό</b> &nbsp;&nbsp; ✌️ 2 δάχτυλα = <b style="color:var(--accent2)">Λάθος</b></p>
+    <p class="mid">Μετά την ψηφοφορία, όποιος έχει διαφορετική γνώμη εξηγεί γιατί.</p>`, steps:[] },
+
+  { sec:"1 · Ψηφοφορία", html:`<p class="vote">Πρόταση 1</p>
+    <div class="statement">Σε κάθε κρούση διατηρείται η κινητική ενέργεια του συστήματος.</div>`,
+    steps:[T("<b>Λάθος.</b> Η ορμή διατηρείται σε κάθε κρούση (μονωμένο σύστημα). Η κινητική ενέργεια διατηρείται <b>μόνο στην ελαστική</b>.","ans-false")] },
+
+  { sec:"1 · Ψηφοφορία", html:`<p class="vote">Πρόταση 2</p>
+    <div class="statement">Η ροπή ενός ζεύγους δυνάμεων ως προς το μέσο μιας ράβδου είναι μεγαλύτερη από τη ροπή του ως προς το άκρο της.</div>`,
+    steps:[T("<b>Λάθος.</b> Η ροπή ζεύγους είναι <b>ίδια ως προς οποιοδήποτε σημείο</b>: τ = F·d, όπου d η απόσταση των φορέων των δύο δυνάμεων.","ans-false")] },
+
+  { sec:"1 · Ψηφοφορία", html:`<p class="vote">Πρόταση 3</p>
+    <div class="statement">Αν τριπλασιάσουμε το πλάτος μιας ΑΑΤ (ίδια m, k), η μέγιστη ταχύτητα τριπλασιάζεται και η ενέργεια γίνεται 9πλάσια.</div>`,
+    steps:[T("<b>Σωστό.</b> υ<sub>max</sub> = ωA → ×3 &nbsp;·&nbsp; E = ½DA² → ×9","ans-true"),
+           T("Ερώτηση: Αν <b>διπλασιάσουμε τη μάζα</b> με ίδιο k και ίδιο A, τι γίνεται η ενέργεια; → <b>Μένει ίδια</b>, γιατί E = ½kA²")] },
+
+  { sec:"1 · Ψηφοφορία", html:`<p class="vote">Πρόταση 4</p>
+    <div class="statement">Ένα στερεό με σταθερή γωνιακή ταχύτητα κάνει ομαλή στροφική κίνηση, ενώ με σταθερή (μη μηδενική) γωνιακή επιτάχυνση κάνει ομαλά μεταβαλλόμενη στροφική κίνηση.</div>`,
+    steps:[T("<b>Σωστό.</b> Ομαλή: ω = σταθ. (α<sub>γων</sub> = 0) &nbsp;·&nbsp; Ομαλά μεταβαλλόμενη: α<sub>γων</sub> = σταθ. ≠ 0","ans-true")] },
+
+  { sec:"1 · Ψηφοφορία", html:`<p class="vote">Πρόταση 5</p>
+    <div class="statement">Μια μπάλα πέφτει πλάγια και «κολλάει» σε καροτσάκι που κινείται σε λείο δάπεδο. Η ορμή του συστήματος διατηρείται σε <b>όλες</b> τις διευθύνσεις.</div>`,
+    steps:[T("<b>Λάθος.</b> Το δάπεδο ασκεί μεγάλη <b>κατακόρυφη</b> δύναμη (ώθηση) κατά την κρούση. Αφού είναι λείο, δεν ασκεί οριζόντια δύναμη, άρα η ορμή διατηρείται <b>μόνο στον οριζόντιο άξονα</b>.","ans-false")] },
+
+  { sec:"1 · Ψηφοφορία", html:`<p class="vote">Για συζήτηση</p>
+    <div class="statement">Η ροπή μετριέται σε N·m και το έργο σε J = N·m. Γιατί λοιπόν <b>δεν</b> γράφουμε τη ροπή σε Joule;</div>`,
+    steps:[T("Η <b>ροπή είναι διανυσματικό</b> μέγεθος (κάθετο στο επίπεδο περιστροφής), ενώ το <b>έργο είναι μονόμετρο</b>. Οι διαστάσεις συμπίπτουν, η φυσική σημασία όχι. Η ροπή γράφεται <b>μόνο σε N·m</b>.")] },
+
+  /* ---- ΜΕΡΟΣ 2 ---- */
+  { sec:"2 · Σκέψου – Συζήτησε – Πες", html:`<h1>Μέρος 2 · Σκέψου – Συζήτησε – Πες</h1>
+    <p class="big">1 λεπτό σκέψη <b>σε ζευγάρια</b> (πατήστε <b>1′</b> κάτω δεξιά).</p>
+    <p class="big">Μετά απαντά ένας μαθητής που διαλέγει ο καθηγητής, όχι όποιος σηκώσει χέρι.</p>`, steps:[] },
+
+  { sec:"2 · Κρούσεις", html:`<h2>Κεντρική ελαστική κρούση με ακίνητο σώμα</h2>
+    <p class="q">Το m₁ κινείται με υ₁ και χτυπά κεντρικά και ελαστικά το <b>ακίνητο</b> m₂. Τι παθαίνει το m₁ σε κάθε περίπτωση;</p>
+    <table><tr><th>Περίπτωση</th><th>Τι κάνει το m₁ μετά;</th></tr>
+      <tr><td>m₁ &lt; m₂</td><td>;</td></tr><tr><td>m₁ = m₂</td><td>;</td></tr><tr><td>m₁ &gt; m₂</td><td>;</td></tr></table>`,
+    steps:[T("Κλειδί: υ₁′ = <b>(m₁ − m₂)/(m₁ + m₂)</b> · υ₁ &nbsp;και&nbsp; υ₂′ = 2m₁/(m₁ + m₂) · υ₁ → κοιτάμε το <b>πρόσημο</b> του αριθμητή."),
+           T(`<table><tr><th>Περίπτωση</th><th>Τι κάνει το m₁ μετά;</th></tr>
+              <tr><td>m₁ &lt; m₂</td><td>υ₁′ &lt; 0 → <b>γυρίζει πίσω</b> (αντιστρέφεται η φορά)</td></tr>
+              <tr><td>m₁ = m₂</td><td>υ₁′ = 0 → <b>σταματά</b> (ανταλλαγή ταχυτήτων)</td></tr>
+              <tr><td>m₁ &gt; m₂</td><td>0 &lt; υ₁′ &lt; υ₁ → <b>συνεχίζει ίδια φορά</b>, πιο αργά</td></tr></table>`)] },
+
+  { sec:"2 · Κύλιση", html:`<div class="row"><div>
+      <h2>Κύλιση χωρίς ολίσθηση</h2>
+      <p class="q">Ο τροχός κυλίεται με υ<sub>cm</sub> = 4 m/s. Πόση ταχύτητα έχει:</p>
+      <p class="q">• το πάνω σημείο <b>Π</b>;<br>• το σημείο επαφής <b>Ε</b>;<br>• το μπροστινό σημείο <b>Μ</b> (στο ύψος του κέντρου);</p>
+    </div><div class="solcol">${FIG_WHEEL}@@STEPS@@</div></div>`,
+    steps:[T("Κύλιση = <b>μεταφορική + στροφική</b>, με υ<sub>cm</sub> = ωR"),
+           T("<b>Ε:</b> υ<sub>cm</sub> − ωR = <b>0</b> (στιγμιαία ακίνητο)"),
+           T("<b>Π:</b> υ<sub>cm</sub> + ωR = <b>8 m/s</b> (2υ<sub>cm</sub>)"),
+           T("<b>Μ:</b> υ<sub>cm</sub> οριζόντια + ωR κατακόρυφα προς τα κάτω → √(4² + 4²) = <b>4√2 ≈ 5,7 m/s</b>")] },
+
+  { sec:"2 · Στροφορμή", html:`<h2>Ροπή και μεταβολή στροφορμής</h2>
+    <p class="q">Ένας δίσκος έχει στροφορμή L = 4 kg·m²/s. Του ασκούμε σταθερή ροπή μέτρου 2 N·m <b>αντίθετη</b> στην περιστροφή του.</p>
+    <p class="q">Σε πόσο χρόνο θα σταματήσει;</p>`,
+    steps:[T("Για σταθερή ροπή: <b>Στ = ΔL / Δt</b>"),
+           T("ΔL = 0 − 4 = −4 kg·m²/s &nbsp;→&nbsp; Δt = |ΔL| / τ = 4 / 2 = <b>2 s</b>"),
+           T("Ερώτηση: σε πόσο χρόνο θα <b>διπλασιαζόταν</b> η στροφορμή, αν η ροπή ήταν <b>ομόρροπη</b>; → ΔL = 4, άρα πάλι <b>2 s</b>")] },
+
+  { sec:"2 · Ροπές", html:`<div class="row"><div>
+      <h2>Ποια ροπή κερδίζει;</h2>
+      <p class="q">Η ράβδος ΑΓ στρέφεται γύρω από κατακόρυφο άξονα στο Α, πάνω σε λείο οριζόντιο επίπεδο. Δύο δυνάμεις <b>ίσου μέτρου F</b>: μία κάθετα στο μέσο και μία στο Γ, υπό γωνία 60° με τη ράβδο.</p>
+      <p class="q">Προς τα πού θα στραφεί η ράβδος;</p>
+    </div><div class="solcol">${FIG_TORQUE}@@STEPS@@</div></div>`,
+    steps:[T("Μοχλοβραχίονας = απόσταση του <b>φορέα</b> της δύναμης από τον άξονα, <b>όχι</b> του σημείου εφαρμογής."),
+           T("Δύναμη στο Γ: τ₁ = F · L · ημ60° ≈ <b>0,87 F·L</b> (αριστερόστροφα)"),
+           T("Δύναμη στο μέσο: τ₂ = F · L/2 = <b>0,5 F·L</b> (δεξιόστροφα)"),
+           T("τ₁ &gt; τ₂ → η ράβδος στρέφεται <b>αριστερόστροφα</b>. Ερώτηση: με ποια γωνία στο Γ οι ροπές θα ήταν ίσες; → ημθ = ½, άρα <b>θ = 30°</b>")] },
+
+  { sec:"2 · Ταλαντώσεις", html:`<div class="row"><div>
+    <h2>Από την εξίσωση στο γράφημα</h2>
+    <p class="big" style="text-align:center;margin:20px 0">x = A·ημ(ωt + 3π/2)</p>
+    <p class="q">Ένας μαθητής σχεδιάζει στον πίνακα τα διαγράμματα <b>x – t</b> και <b>υ – t</b>.</p>
+    <p class="q">Από πού ξεκινά το σώμα; Προς τα πού κινείται αμέσως μετά;</p>
+    </div><div class="solcol">@@STEPS@@</div></div>`,
+    steps:[T("x(0) = A·ημ(3π/2) = <b>−A</b> → ξεκινά από την <b>αρνητική ακραία θέση</b>"),
+           T("υ = ωA·συν(ωt + 3π/2) = ωA·ημ(ωt) → υ(0) = 0 και μετά <b>θετική</b>"),
+           T(`Η υ «προηγείται» της x κατά π/2:<br>${FIG_SHM}`)] },
+
+  { sec:"2 · Ταλαντώσεις", html:`<h2>Ελατήρια δεμένα με νήμα</h2>
+    <p class="q">Τα ελατήρια (k και 2k) είναι τεντωμένα και τα σώματα ακίνητα χάρη στο οριζόντιο τεντωμένο νήμα. Κόβουμε το νήμα.</p>
+    ${FIG_SPRINGS}
+    <p class="q">Πόσος είναι ο λόγος των πλατών A₁/A₂; Ο λόγος των ενεργειών E₁/E₂;</p>`,
+    steps:[T("Αβαρές νήμα → <b>ίδια τάση T</b> και στα δύο σώματα. Πριν κοπεί: k₁·A₁ = k₂·A₂ = T"),
+           T("Η αρχική επιμήκυνση είναι το πλάτος (τα σώματα ξεκινούν από ακραία θέση) → A₁/A₂ = k₂/k₁ = <b>2</b>"),
+           T("E = ½kA² = T²/(2k) → E₁/E₂ = k₂/k₁ = <b>2</b>")] },
+
+  { sec:"2 · Ταλαντώσεις", html:`<h2>Πόσες ταλαντώσεις;</h2>
+    <p class="q">Δύο σώματα με μάζες <b>m</b> και <b>9m</b> ταλαντώνονται σε <b>ίδια</b> ελατήρια.</p>
+    <p class="q">Όταν το βαρύ σώμα έχει κάνει <b>10</b> ταλαντώσεις, πόσες έχει κάνει το ελαφρύ;</p>`,
+    steps:[T("T = 2π√(m/k) → T ∝ √m → T<sub>βαρύ</sub> = 3·T<sub>ελαφρύ</sub>"),
+           T("Ίδιος χρόνος t = N·T → N<sub>ελαφρύ</sub> = 3·N<sub>βαρύ</sub> = <b>30 ταλαντώσεις</b>"),
+           T("Παγίδα: η συχνότητα <b>δεν</b> εξαρτάται από το πλάτος ή την ενέργεια, μόνο από m και k.")] },
+
+  /* ---- ΜΕΡΟΣ 3 ---- */
+  { sec:"3 · Ασκήσεις", html:`<h1>Μέρος 3 · Ασκήσεις σε ζευγάρια</h1>
+    <p class="big">Λύνουμε στο τετράδιο σε ζευγάρια (πατήστε <b>10′</b>).</p>
+    <p class="big">Ένας μαθητής λύνει στον πίνακα. Η λύση εμφανίζεται <b>βήμα-βήμα</b> με το κουμπί «Αποκάλυψη».</p>`, steps:[] },
+
+  { sec:"3 · Άσκηση Α – Πλάγια κρούση", html:`<div class="row"><div>
+      <h2>Άσκηση Α · Πλάγια πλαστική κρούση</h2>
+      <p class="q">Ένα μπαλάκι m₁ = 0,2 kg πέφτει με υ₁ = 10 m/s υπό γωνία 60° κάτω από την οριζόντια και σφηνώνεται ακαριαία στο καροτσάκι m₂ = 0,8 kg, που κινείται ομόρροπα με υ₂ = 2 m/s σε λείο δάπεδο. Το συσσωμάτωμα συνεχίζει οριζόντια.</p>
+      <p class="q">α) Πόση είναι η κοινή ταχύτητα V;<br>β) Πόση είναι η ΔP του καροτσιού;<br>γ) Πόση κινητική ενέργεια χάνεται;</p>
+    </div><div class="solcol">${FIG_PROB_A}@@STEPS@@</div></div>`,
+    steps:[T("<b>α)</b> Το δάπεδο δίνει κατακόρυφη ώθηση → διατήρηση ορμής <b>μόνο στον οριζόντιο άξονα</b>"),
+           T("Οριζόντια συνιστώσα της ταχύτητας της μπάλας: υ₁·συν60° = 10·0,5 = 5 m/s"),
+           T("m₁·5 + m₂·2 = (m₁ + m₂)·V → 1 + 1,6 = 1·V → <b>V = 2,6 m/s</b>"),
+           T("<b>β)</b> ΔP<sub>καρ</sub> = m₂(V − υ₂) = 0,8·(2,6 − 2) = <b>0,48 kg·m/s</b>, κατά τη φορά κίνησης"),
+           T("<b>γ)</b> K<sub>πριν</sub> = ½·0,2·10² + ½·0,8·2² = 10 + 1,6 = 11,6 J &nbsp;·&nbsp; K<sub>μετά</sub> = ½·1·2,6² = 3,38 J"),
+           T("Απώλεια: 11,6 − 3,38 = <b>8,22 J</b>"),
+           T("<b>Για τους γρήγορους:</b> Τι πρέπει να ισχύει ώστε το καροτσάκι να <b>μην αλλάξει καθόλου</b> ταχύτητα;"),
+           T("Η <b>οριζόντια συνιστώσα</b> της ταχύτητας της μπάλας να είναι <b>ίση</b> με την ταχύτητα του καροτσιού → V = υ₂ και ΔP<sub>καρ</sub> = 0")] },
+
+  { sec:"3 · Άσκηση Β – Ράβδος & ταλάντωση", html:`<div class="row"><div style="flex:1.1">
+      <h2>Άσκηση Β · Ράβδος, ελατήριο, ταλάντωση</h2>
+      <p class="q" style="font-size:24px">Ομογενής ράβδος ΑΓ (L = 1 m, M = 2 kg) ισορροπεί οριζόντια. Είναι αρθρωμένη στο Α, στηρίζεται σε λείο στήριγμα Κ στο μέσο της και στο Γ έχει κατακόρυφο νήμα. Το νήμα περνά από λεία τροχαλία και καταλήγει σε ελατήριο k = 50 N/m με σώμα m = 0,5 kg. g = 10 m/s².</p>
+      <p class="q" style="font-size:24px">α) Πόσες είναι οι δυνάμεις από το στήριγμα και την άρθρωση;<br>
+      β) Κατεβάζουμε το m κατά 6 cm από τη θέση ισορροπίας και του δίνουμε ταχύτητα 0,8 m/s. Πόσο είναι το πλάτος;<br>
+      γ) Πόσο είναι το |dK/dt| του m όταν το στήριγμα ασκεί στη ράβδο δύναμη 4 N;</p>
+    </div><div class="solcol">${FIG_PROB_B}@@STEPS@@</div></div>`,
+    steps:[T("<b>α)</b> Το m ισορροπεί → F<sub>ελ</sub> = mg = 5 N → τάση νήματος <b>T = 5 N</b> (αβαρές νήμα, λεία τροχαλία)"),
+           T("Στ<sub>(Α)</sub> = 0: N<sub>Κ</sub>·0,5 + T·1 − Mg·0,5 = 0 → <b>N<sub>Κ</sub> = 10 N</b>"),
+           T("ΣF = 0: N<sub>Α</sub> + N<sub>Κ</sub> + T = Mg → N<sub>Α</sub> = 20 − 10 − 5 = <b>5 N</b>"),
+           T("<b>β)</b> ω = √(k/m) = √(50/0,5) = 10 rad/s"),
+           T("A² = x² + υ²/ω² = 0,06² + 0,08² = 0,01 → <b>A = 0,1 m = 10 cm</b>"),
+           T("<b>γ)</b> Γενικά, από Στ<sub>(Α)</sub> = 0: N<sub>Κ</sub> = 20 − 2T. Για N<sub>Κ</sub> = 4 N → <b>T = 8 N</b>"),
+           T("Στο m: F<sub>ελ</sub> = 8 N &gt; mg = 5 N → ΣF = 3 N προς τα πάνω → είναι 3/50 = <b>0,06 m κάτω</b> από τη θέση ισορροπίας"),
+           T("υ = ω√(A² − x²) = 10·√(0,01 − 0,0036) = <b>0,8 m/s</b>"),
+           T("|dK/dt| = |ΣF·υ| = 3·0,8 = <b>2,4 J/s</b>. Ζητάμε <b>μέτρο</b>, γιατί δεν ξέρουμε αν το σώμα ανεβαίνει ή κατεβαίνει.")] },
+
+  /* ---- ΜΕΡΟΣ 4 ---- */
+  { sec:"4 · Οι παγίδες", html:`<h1>Μέρος 4 · Μία παγίδα που θα προσέξω αύριο</h1>
+    <p class="mid">Κάθε μαθητής λέει μία. Τις συγκεντρώνουμε:</p>`,
+    steps:[T("Ορμή διατηρείται <b>μόνο</b> στη διεύθυνση όπου δεν υπάρχει εξωτερική ώθηση (π.χ. οριζόντια σε λείο δάπεδο)."),
+           T("Ροπή: τ = F·d με d την απόσταση του <b>φορέα</b> → συχνά χρειάζεται <b>ημίτονο</b>."),
+           T("Ροπή ζεύγους: ίδια ως προς <b>κάθε</b> σημείο. Ροπή σε <b>N·m</b>, όχι J."),
+           T("Στ = ΔL/Δt &nbsp;·&nbsp; Κύλιση: υ<sub>επαφής</sub> = 0, υ<sub>πάνω</sub> = 2υ<sub>cm</sub>."),
+           T("ΑΑΤ: η υ προηγείται της x κατά π/2 &nbsp;·&nbsp; E = ½DA² ∝ A² &nbsp;·&nbsp; T = 2π√(m/k), ανεξάρτητη του πλάτους."),
+           T("Αβαρές νήμα / λεία τροχαλία → <b>ίδια τάση</b> παντού."),
+           T("Ρυθμός μεταβολής κινητικής ενέργειας: <b>dK/dt = ΣF·υ</b>.")] },
+
+  { sec:"Τέλος", html:`<div style="text-align:center;margin-top:12vh">
+      <h1 style="font-size:60px">Καλή επιτυχία στο διαγώνισμα!</h1>
+      <p class="big">Ξεκούραση, ύπνος, και διαβάζουμε <b>προσεκτικά</b> την εκφώνηση.</p></div>`, steps:[] }
+];
+
+/* ---------- μηχανή παρουσίασης ---------- */
+let cur = 0, shown = 0;
+const $ = id => document.getElementById(id);
+function render(){
+  const s = S[cur];
+  $("sec").textContent = s.sec;
+  $("count").textContent = (cur+1) + " / " + S.length;
+  $("bar").style.width = ((cur+1)/S.length*100) + "%";
+  let st = "";
+  s.steps.forEach((x,i)=>{ st += `<div class="step ${x.cls} ${i<shown?'shown':''}">${x.txt}</div>`; });
+  $("main").innerHTML = s.html.includes("@@STEPS@@") ? s.html.replace("@@STEPS@@", st) : s.html + st;
+  $("main").scrollTop = 0;
+  updateRevealBtn();
+}
+function updateRevealBtn(){
+  const n = S[cur].steps.length;
+  const b = $("reveal");
+  if(n===0){ b.textContent = "Επόμενο ▶"; }
+  else if(shown<n){ b.textContent = `Αποκάλυψη (${shown}/${n})`; }
+  else { b.textContent = "Επόμενο ▶"; }
+}
+function reveal(){
+  const n = S[cur].steps.length;
+  if(shown < n){
+    const el = document.querySelectorAll(".step")[shown];
+    el.classList.add("shown"); shown++;
+    el.scrollIntoView({behavior:"smooth", block:"nearest"});
+    updateRevealBtn();
+  } else next();
+}
+function next(){ if(cur < S.length-1){ cur++; shown=0; render(); } }
+function prev(){ if(cur > 0){ cur--; shown=0; render(); } }
+$("next").onclick = next; $("prev").onclick = prev; $("reveal").onclick = reveal;
+document.addEventListener("keydown", e=>{
+  if(e.key==="ArrowRight"||e.key==="PageDown"){ next(); e.preventDefault(); }
+  else if(e.key==="ArrowLeft"||e.key==="PageUp"){ prev(); e.preventDefault(); }
+  else if(e.key===" "||e.key==="Enter"){ reveal(); e.preventDefault(); }
+});
+$("fs").onclick = ()=>{
+  if(!document.fullscreenElement){ (document.documentElement.requestFullscreen||function(){}).call(document.documentElement); }
+  else { document.exitFullscreen(); }
+};
+
+/* ---------- χρονόμετρο ---------- */
+let left = 0, tick = null, paused = false;
+function fmt(t){ return Math.floor(t/60) + ":" + String(t%60).padStart(2,"0"); }
+function beep(){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    [0,0.35,0.7].forEach(d=>{
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.25, ctx.currentTime+d);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+d+0.3);
+      o.start(ctx.currentTime+d); o.stop(ctx.currentTime+d+0.3);
+    });
+  }catch(e){}
+}
+function startTimer(sec){
+  clearInterval(tick); left = sec; paused = false;
+  const el = $("timer"); el.className = "run"; el.textContent = fmt(left);
+  tick = setInterval(()=>{
+    if(paused) return;
+    left--; el.textContent = fmt(Math.max(left,0));
+    if(left<=0){ clearInterval(tick); el.className = "done"; el.textContent = "Τέλος!"; beep(); }
+  },1000);
+}
+document.querySelectorAll("button[data-t]").forEach(b=> b.onclick = ()=> startTimer(+b.dataset.t));
+$("timer").onclick = ()=>{ if(left>0){ paused = !paused; $("timer").className = paused ? "" : "run"; } };
+$("timer").ondblclick = ()=>{ clearInterval(tick); left=0; $("timer").className=""; $("timer").textContent="–:–"; };
+
+render();
+</script>
+</body>
+</html>
