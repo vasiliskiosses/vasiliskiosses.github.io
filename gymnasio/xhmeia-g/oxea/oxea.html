@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Οξέα — Διαδραστική παρουσίαση · Χημεία Γ΄ Γυμνασίου</title>
+<style>
+:root{
+  --bg:#FBF7F0; --ink:#1E2230; --muted:#5E6474; --line:#E6DFD2; --card:#FFFFFF;
+  --acid:#E4572E; --acid-soft:#FDE6DE; --teal:#12998C; --teal-soft:#DDF3F0;
+  --purple:#6A4BC4; --purple-soft:#ECE6FA; --gold:#F2B705; --gold-soft:#FFF4CC;
+  --blue:#2E6FD8; --blue-soft:#E1ECFC; --green:#2BA84A;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#14171F;overflow:hidden}
+body{font-family:"Segoe UI","Noto Sans","Helvetica Neue",Arial,sans-serif;color:var(--ink);
+  -webkit-user-select:none;user-select:none;touch-action:manipulation}
+#viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;width:1600px;height:900px;flex:none;background:var(--bg);overflow:hidden;transform-origin:center center}
+.slide{position:absolute;inset:0;padding:92px 80px 104px;display:none}
+.slide.active{display:block;animation:fade .45s ease}
+@keyframes fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+h1{font-size:150px;margin:0;line-height:1;letter-spacing:-3px}
+h2{font-size:52px;margin:0 0 6px;letter-spacing:-.5px;line-height:1.1}
+.lead{font-size:27px;color:var(--muted);margin:0 0 22px}
+p{font-size:27px;line-height:1.35;margin:0 0 12px}
+sub,sup{font-size:.62em;line-height:0}
+b.h{color:var(--acid)}
+.eq{font-family:"Cambria Math","Cambria","Times New Roman",serif;font-size:32px;white-space:nowrap}
+
+/* top & bottom bars */
+.topbar{position:absolute;left:0;right:0;top:0;height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;z-index:30;pointer-events:none}
+.tag{font-size:19px;font-weight:800;letter-spacing:1.5px;color:var(--muted);background:#fff;border:2px solid var(--line);padding:7px 18px;border-radius:999px}
+#props{pointer-events:auto;display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--line);border-radius:999px;padding:5px 8px 5px 18px;font-size:19px;font-weight:800;cursor:pointer}
+#props .pip{width:36px;height:36px;border-radius:50%;background:#EEE9DF;display:flex;align-items:center;justify-content:center;font-size:17px;transition:.3s}
+#props .pip.on{background:var(--teal);color:#fff;transform:scale(1.08)}
+.bottombar{position:absolute;left:0;right:0;bottom:0;height:88px;display:flex;align-items:center;justify-content:center;gap:16px;z-index:30;padding:0 28px}
+.bottombar .side{position:absolute;right:28px;display:flex;gap:10px}
+.bottombar .left{position:absolute;left:28px;font-size:22px;font-weight:700;color:var(--muted)}
+#dots{display:flex;gap:8px}
+#dots span{width:14px;height:14px;border-radius:50%;background:#D9D1C2;cursor:pointer}
+#dots span.on{background:var(--acid);transform:scale(1.3)}
+.nav{font:inherit;font-size:24px;font-weight:800;border:2px solid var(--line);background:#fff;color:var(--ink);border-radius:16px;height:62px;padding:0 22px;cursor:pointer}
+.nav.main{background:var(--ink);color:#fff;border-color:var(--ink);min-width:170px}
+.nav:active{transform:translateY(2px)}
+
+/* buttons, cards */
+.btn{font:inherit;font-size:25px;font-weight:800;border:0;border-radius:16px;padding:12px 24px;min-height:62px;cursor:pointer;
+  background:var(--ink);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.2);transition:transform .08s,box-shadow .08s,opacity .2s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 #E1D9C9}
+.btn.teal{background:var(--teal)} .btn.acid{background:var(--acid)} .btn.purple{background:var(--purple)} .btn.blue{background:var(--blue)} .btn.gold{background:var(--gold);color:var(--ink)}
+.btn.sel{outline:5px solid var(--gold);outline-offset:3px}
+.btn:disabled{opacity:.35;cursor:default}
+.card{background:#fff;border:2px solid var(--line);border-radius:22px;padding:22px 26px}
+.row{display:flex;gap:24px}
+.col{display:flex;flex-direction:column;gap:14px}
+.warn{background:var(--acid-soft);border:3px solid var(--acid);border-radius:20px;padding:18px 24px;font-size:26px}
+.ok{background:var(--teal-soft);border:3px solid var(--teal);border-radius:20px;padding:18px 24px;font-size:26px}
+.hint{background:var(--gold-soft);border:2px dashed #D9A400;border-radius:18px;padding:12px 20px;font-size:24px}
+.hidden{display:none!important}
+.pop{animation:popin .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes popin{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+
+/* toast + notes */
+#toast{position:absolute;left:50%;bottom:100px;transform:translateX(-50%) translateY(30px);opacity:0;z-index:50;background:var(--ink);color:#fff;
+  font-size:26px;font-weight:700;padding:16px 28px;border-radius:18px;transition:.35s;pointer-events:none;max-width:1200px;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.unlock{background:var(--teal)}
+#notes{position:absolute;left:28px;right:28px;bottom:96px;z-index:40;background:rgba(30,34,48,.96);color:#F3EEE4;border-radius:20px;padding:20px 28px;font-size:22px;line-height:1.45;display:none}
+#notes.show{display:block}
+#notes b{color:var(--gold)}
+
+/* title slide */
+.title-wrap{display:flex;align-items:center;height:100%;gap:40px}
+.kicker{font-size:26px;font-weight:800;color:var(--acid);letter-spacing:2px;margin-bottom:10px}
+.float{position:absolute;font-size:84px;animation:bob 4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-18px) rotate(6deg)}}
+
+/* flip cards */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.flip{perspective:1200px;cursor:pointer;height:262px}
+.flip .inner{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}
+.flip.flipped .inner{transform:rotateY(180deg)}
+.flip .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center;border:2px solid var(--line)}
+.flip .front{background:#fff}
+.flip .back{transform:rotateY(180deg);background:var(--acid);color:#fff;border-color:var(--acid)}
+.flip .emo{font-size:84px;line-height:1.1}
+.flip .nm{font-size:30px;font-weight:800;margin-top:6px}
+.flip .q{font-size:20px;color:var(--muted);margin-top:4px}
+.flip .back .an{font-size:36px;font-weight:800}
+.flip .back .sm{font-size:22px;opacity:.95;margin-top:8px}
+
+/* quiz-like option buttons */
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.opt{font:inherit;font-size:30px;font-weight:700;text-align:left;background:#fff;border:3px solid var(--line);border-radius:20px;padding:20px 26px;cursor:pointer;min-height:92px;color:var(--ink)}
+.opt.right{background:var(--teal);border-color:var(--teal);color:#fff}
+.opt.wrong{background:var(--acid-soft);border-color:var(--acid);color:var(--acid)}
+.opt:disabled{cursor:default}
+
+/* lab glassware */
+.tubewrap{position:relative;width:150px;display:flex;flex-direction:column;align-items:center}
+.tube{position:relative;width:112px;height:300px;border:6px solid #8E97AA;border-top:none;border-radius:0 0 56px 56px;background:rgba(255,255,255,.75);overflow:hidden;cursor:pointer}
+.tube .liq{position:absolute;left:0;right:0;bottom:0;height:62%;transition:background-color 1.3s ease}
+.tube .lip{position:absolute}
+.tubewrap .lbl{font-size:22px;font-weight:800;margin-top:10px;text-align:center;line-height:1.15}
+.tubewrap .ph{font-size:18px;color:var(--muted)}
+.drop{position:absolute;top:-40px;left:63px;width:24px;height:30px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;z-index:5}
+.beaker{position:absolute;border:7px solid #8E97AA;border-top:none;border-radius:0 0 42px 42px;background:rgba(255,255,255,.7)}
+.beaker:before,.beaker:after{content:"";position:absolute;top:-4px;width:22px;height:7px;background:#8E97AA;border-radius:4px}
+.beaker:before{left:-22px}.beaker:after{right:-22px}
+.liquid{position:absolute;left:0;right:0;bottom:0;overflow:hidden;border-radius:0 0 35px 35px;transition:background-color 1s}
+.bubble{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.95);background:rgba(255,255,255,.35)}
+.metal{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);transition:width 6s linear,height 6s linear,opacity .4s}
+.series{display:flex;gap:6px;align-items:stretch}
+.series span{flex:1;text-align:center;font-weight:800;font-size:22px;padding:10px 0;border-radius:10px;background:var(--teal-soft);color:var(--teal);transition:.2s}
+.series span.no{background:#EEE9DF;color:#8B8F99}
+.series span.H{background:var(--ink);color:#fff}
+.series span.cur{outline:4px solid var(--gold);transform:translateY(-4px)}
+.chipbtn{font:inherit;font-size:24px;font-weight:800;border:3px solid var(--line);background:#fff;border-radius:16px;padding:10px 12px;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:66px}
+.chipbtn.sel{border-color:var(--gold);background:var(--gold-soft)}
+.chipbtn .sw{width:34px;height:34px;border-radius:50%;flex:none;border:2px solid rgba(0,0,0,.15)}
+.boom{position:absolute;font-size:110px;font-weight:900;color:var(--acid);text-shadow:4px 4px 0 var(--gold);z-index:10;pointer-events:none}
+
+/* pH */
+.phbar{position:relative;height:66px;border-radius:16px;cursor:pointer;touch-action:none;
+  background:linear-gradient(90deg,#D7191C 0%,#E8382A 7.1%,#F05A28 14.3%,#F7882F 21.4%,#FBB13C 28.6%,#F9D648 35.7%,#CFE14F 42.9%,#7CC85A 50%,#3DAE6A 57.1%,#2A9D8F 64.3%,#2E7EC2 71.4%,#3B5BB5 78.6%,#4B3F9E 85.7%,#5B2C8A 92.9%,#4A1C6B 100%)}
+.phhandle{position:absolute;top:-14px;width:30px;height:94px;margin-left:-15px;border-radius:12px;background:#fff;border:5px solid var(--ink);box-shadow:0 4px 10px rgba(0,0,0,.25);pointer-events:none}
+.ticks{position:relative;height:34px}
+.ticks span{position:absolute;transform:translateX(-50%);font-size:22px;font-weight:800;color:var(--muted)}
+.subchip{position:absolute;transform:translateX(-50%);font:inherit;font-size:19px;font-weight:700;background:#fff;border:2px solid var(--line);border-radius:12px;padding:5px 10px;white-space:nowrap;cursor:pointer}
+.subchip:before{content:"";position:absolute;left:50%;top:-8px;width:2px;height:8px;background:#BDB4A3}
+.subchip.sel{border-color:var(--ink);background:var(--ink);color:#fff}
+.dotbox{position:relative;background:#F4F8FD;border:2px solid #CAD8EA;border-radius:16px;overflow:hidden}
+.ion{position:absolute;border-radius:50%;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;transition:left .6s,top .6s,opacity .4s}
+.ion.H{background:var(--acid);width:34px;height:34px;font-size:13px}
+.ion.OH{background:var(--blue);width:40px;height:40px;font-size:13px}
+.meter{background:#20252F;color:#7CF27C;font-family:"Consolas","Courier New",monospace;font-size:54px;font-weight:700;border-radius:16px;padding:12px 24px;border:6px solid #3A4150;text-align:center}
+
+/* sort game */
+.bigcard{background:#fff;border:3px solid var(--line);border-radius:28px;padding:26px;text-align:center}
+.score{font-size:30px;font-weight:800}
+.team{flex:1;border-radius:22px;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;border:4px solid transparent;transition:.3s}
+.team.A{background:var(--blue-soft);color:var(--blue)} .team.B{background:var(--purple-soft);color:var(--purple)}
+.team.turn{border-color:currentColor;transform:scale(1.03)}
+.team .pts{font-size:58px;font-weight:900}
+.team .nmT{font-size:32px;font-weight:900}
+.team .mini{font:inherit;font-size:22px;font-weight:900;width:44px;height:44px;border-radius:12px;border:2px solid currentColor;background:#fff;color:inherit;cursor:pointer}
+.confetti{position:absolute;top:-20px;width:14px;height:22px;z-index:45;pointer-events:none}
+
+/* summary */
+.prop{display:flex;align-items:center;gap:18px;background:#fff;border:3px solid var(--line);border-radius:20px;padding:16px 20px;font-size:26px;font-weight:700;cursor:pointer;min-height:96px}
+.prop .ic{width:60px;height:60px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:30px;background:#EEE9DF}
+.prop.on{border-color:var(--teal)} .prop.on .ic{background:var(--teal);color:#fff}
+.prop .tx{transition:.3s}
+.prop:not(.on) .tx{filter:blur(9px)}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+  <div class="topbar">
+    <div class="tag" id="sectionTag">ΟΞΕΑ</div>
+    <div id="props" title="Ιδιότητες των οξέων που ξεκλειδώσατε">
+      Ιδιότητες οξέων
+      <span class="pip" data-p="1">🔒</span><span class="pip" data-p="2">🔒</span><span class="pip" data-p="3">🔒</span><span class="pip" data-p="4">🔒</span>
+    </div>
+  </div>
+
+  <!-- ============ 1. ΤΙΤΛΟΣ ============ -->
+  <section class="slide" data-tag="ΧΗΜΕΙΑ Γ΄ ΓΥΜΝΑΣΙΟΥ"
+    data-notes="<b>Αφόρμηση (3΄):</b> Ρωτήστε την ερώτηση της διαφάνειας και ζητήστε από κάθε θρανίο να γράψει μια «μαντεψιά» στο τετράδιο. Θα επιστρέψετε σε αυτή στο τέλος. Εξηγήστε την «αποστολή»: στη διάρκεια του μαθήματος ξεκλειδώνουν 4 ιδιότητες (πάνω δεξιά). <b>Πλήκτρα:</b> βέλη / PageDown για αλλαγή διαφάνειας, N για σημειώσεις, F για πλήρη οθόνη.">
+    <div class="title-wrap">
+      <div style="flex:1.25">
+        <div class="kicker">ΧΗΜΕΙΑ · Γ΄ ΓΥΜΝΑΣΙΟΥ</div>
+        <h1>Οξέα</h1>
+        <p style="font-size:40px;line-height:1.25;margin:26px 0 30px;font-weight:600">Τι κοινό έχουν το <b class="h">λεμόνι</b>, το <b class="h">ξίδι</b>, το τσίμπημα του <b class="h">μυρμηγκιού</b> και η <b class="h">μπαταρία</b> του αυτοκινήτου;</p>
+        <div class="hint" style="font-size:27px;max-width:820px">🎯 <b>Αποστολή:</b> Ξεκλειδώστε τις <b>4 κοινές ιδιότητες</b> των οξέων μέσα από το εικονικό εργαστήριο!</div>
+        <div style="margin-top:30px"><button class="btn acid" onclick="go(1)" style="font-size:30px;padding:16px 34px">Ξεκινάμε →</button></div>
+      </div>
+      <div style="flex:1;position:relative;height:640px">
+        <svg viewBox="0 0 520 600" width="520" height="600" style="position:absolute;left:30px;top:10px">
+          <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7882F"/><stop offset="1" stop-color="#D7191C"/></linearGradient></defs>
+          <path d="M150 90 h220 v20 h-20 v130 l120 250 q16 40 -26 40 h-368 q-42 0 -26 -40 l120 -250 v-130 h-20z" fill="#fff" stroke="#8E97AA" stroke-width="10" stroke-linejoin="round"/>
+          <path d="M105 330 h310 l60 125 q14 30 -20 30 h-390 q-34 0 -20 -30z" fill="url(#tg)" opacity=".9"/>
+          <g fill="#fff" opacity=".85">
+            <circle cx="200" cy="420" r="12"><animate attributeName="cy" values="460;320" dur="2.2s" repeatCount="indefinite"/></circle>
+            <circle cx="260" cy="440" r="8"><animate attributeName="cy" values="470;330" dur="1.7s" repeatCount="indefinite"/></circle>
+            <circle cx="320" cy="430" r="14"><animate attributeName="cy" values="465;325" dur="2.6s" repeatCount="indefinite"/></circle>
+            <circle cx="360" cy="440" r="7"><animate attributeName="cy" values="470;330" dur="1.9s" repeatCount="indefinite"/></circle>
+          </g>
+          <text x="260" y="560" text-anchor="middle" font-size="44" font-weight="800" fill="#1E2230">H⁺ H⁺ H⁺</text>
+        </svg>
+        <div class="float" style="left:-10px;top:40px">🍋</div>
+        <div class="float" style="left:440px;top:120px;animation-delay:-1s">🐜</div>
+        <div class="float" style="left:-30px;top:380px;animation-delay:-2s">🔋</div>
+        <div class="float" style="left:470px;top:420px;animation-delay:-3s">🍎</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. ΟΞΕΑ ΣΤΙΣ ΤΡΟΦΕΣ ============ -->
+  <section class="slide" data-tag="ΟΞΕΑ ΓΥΡΩ ΜΑΣ"
+    data-notes="<b>Πρόβλεψη πριν την αποκάλυψη:</b> Για κάθε κάρτα ρωτήστε «ποιο οξύ λέτε να έχει;». Τα ονόματα συχνά «προδίδουν» την πηγή (μήλο → μηλικό, γάλα → γαλακτικό). Αφήστε έναν μαθητή να έρθει στον πίνακα και να «γυρίσει» την κάρτα. Αναφέρετε ότι και η βιταμίνη C είναι οξύ (ασκορβικό).">
+    <h2>Οξέα στις τροφές</h2>
+    <p class="lead">Πατήστε μια κάρτα για να δείτε ποιο οξύ «κρύβεται» μέσα. Μαντέψτε πρώτα!</p>
+    <div class="grid3">
+      <div class="flip"><div class="inner"><div class="face front"><div class="emo">🍋</div><div class="nm">Λεμόνι, πορτοκάλι</div><div class="q">Ποιο οξύ περιέχει;</div></div><div class="face back"><div class="an">Κιτρικό οξύ</div><div class="sm">σε όλα τα εσπεριδοειδή (και βιταμίνη C = ασκορβικό οξύ)</div></div></div></div>
+      <div class="flip"><div class="inner"><div class="face front"><div class="emo">🍎</div><div class="nm">Μήλο</div><div class="q">Ποιο οξύ περιέχει;</div></div><div class="face back"><div class="an">Μηλικό οξύ</div><div class="sm">γι’ αυτό τα πράσινα μήλα είναι ξινά</div></div></div></div>
+      <div class="flip"><div class="inner"><div class="face front"><div class="emo">🍇</div><div class="nm">Σταφύλι</div><div class="q">Ποιο οξύ περιέχει;</div></div><div class="face back"><div class="an">Τρυγικό οξύ</div><div class="sm">βρίσκεται και στο κρασί</div></div></div></div>
+      <div class="flip"><div class="inner"><div class="face front"><div class="emo">🥛</div><div class="nm">Γιαούρτι, ξινόγαλο</div><div class="q">Ποιο οξύ περιέχει;</div></div><div class="face back"><div class="an">Γαλακτικό οξύ</div><div class="sm">το φτιάχνουν βακτήρια από το γάλα</div></div></div></div>
+      <div class="flip"><div class="inner"><div class="face front"><div class="emo">🥗</div><div class="nm">Ξίδι</div><div class="q">Ποιο οξύ περιέχει;</div></div><div class="face back"><div class="an">Οξικό οξύ</div><div class="sm">CH<sub>3</sub>COOH · το ξίδι έχει περίπου 5%</div></div></div></div>
+      <div class="flip"><div class="inner"><div class="face front"><div class="emo">🥤</div><div class="nm">Αναψυκτικά (τύπου κόλα)</div><div class="q">Ποιο οξύ περιέχει;</div></div><div class="face back"><div class="an">Φωσφορικό οξύ</div><div class="sm">άλλα αναψυκτικά έχουν κιτρικό· τα ανθρακούχα και ανθρακικό οξύ</div></div></div></div>
+    </div>
+    <div style="margin-top:18px"><button class="btn ghost" onclick="flipAll(this)">Αποκάλυψη όλων</button></div>
+  </section>
+
+  <!-- ============ 3. ΟΞΕΑ ΓΥΡΩ ΜΑΣ ============ -->
+  <section class="slide" data-tag="ΟΞΕΑ ΓΥΡΩ ΜΑΣ"
+    data-notes="Συνδέστε με την εμπειρία τους: τσούξιμο από τσουκνίδα ή μυρμήγκι, ακουαφόρτε στο σπίτι, «καούρα» στο στομάχι. Τονίστε ότι μερικά οξέα είναι <b>επικίνδυνα/διαβρωτικά</b> (θειικό, υδροχλωρικό), ενώ άλλα τα τρώμε καθημερινά. Αυτό προετοιμάζει την επόμενη διαφάνεια (γιατί δεν δοκιμάζουμε).">
+    <h2>Οξέα στο σπίτι και στη φύση</h2>
+    <p class="lead">Δεν τα τρώμε όλα! Πατήστε για να ανακαλύψετε.</p>
+    <div class="grid3">
+      <div class="flip"><div class="inner"><div class="face front"><div class="emo">🔋</div><div class="nm">Μπαταρία αυτοκινήτου</div><div class="q">Ποιο οξύ περιέχει;</div></div><div class="face back"><div class="an">Θειικό οξύ</div><div class="sm">H<sub>2</sub>SO<sub>4</sub> · πολύ διαβρωτικό!</div></div></div></div>
+      <div class="flip"><div class="inner"><div class="face front"><div class="emo">🐜</div><div class="nm">Μυρμήγκια, τσουκνίδες</div><div class="q">Τι μας «τσούζει»;</div></div><div class="face back"><div class="an">Μυρμηκικό οξύ</div><div class="sm">πήρε το όνομά του από το μυρμήγκι!</div></div></div></div>
+      <div class="flip"><div class="inner"><div class="face front"><div class="emo">🧽</div><div class="nm">Καθαριστικό αλάτων (ακουαφόρτε)</div><div class="q">Ποιο οξύ περιέχει;</div></div><div class="face back"><div class="an">Υδροχλωρικό οξύ</div><div class="sm">HCl · διαλύει τα άλατα (πουρί)</div></div></div></div>
+      <div class="flip"><div class="inner"><div class="face front"><div class="emo">🍽️</div><div class="nm">Στομάχι</div><div class="q">Τι βοηθά στην πέψη;</div></div><div class="face back"><div class="an">Υδροχλωρικό οξύ</div><div class="sm">στο γαστρικό υγρό</div></div></div></div>
+      <div class="flip"><div class="inner"><div class="face front"><div class="emo">💊</div><div class="nm">Ασπιρίνη</div><div class="q">Τι είναι χημικά;</div></div><div class="face back"><div class="an">Ακετυλοσαλικυλικό οξύ</div><div class="sm">φάρμακο για πόνο και πυρετό</div></div></div></div>
+      <div class="flip"><div class="inner"><div class="face front"><div class="emo">🌧️</div><div class="nm">Όξινη βροχή</div><div class="q">Ποια οξέα περιέχει;</div></div><div class="face back"><div class="an">Θειικό & νιτρικό οξύ</div><div class="sm">από τα καυσαέρια</div></div></div></div>
+    </div>
+    <div style="margin-top:18px"><button class="btn ghost" onclick="flipAll(this)">Αποκάλυψη όλων</button></div>
+  </section>
+
+  <!-- ============ 4. ΞΙΝΗ ΓΕΥΣΗ ============ -->
+  <section class="slide" data-tag="ΙΔΙΟΤΗΤΑ 1"
+    data-notes="Γρήγορη ερώτηση σε όλη την τάξη (σήκωμα χεριών για κάθε επιλογή) και μετά πατήστε τη σωστή για να ξεκλειδώσει η 1η ιδιότητα. Ετυμολογία: <b>ὄξος</b> = ξίδι, <b>ὀξύς</b> = αιχμηρός, οξύς. Κλείστε με την ερώτηση: «Αφού δεν δοκιμάζουμε, πώς θα καταλάβουμε αν κάτι είναι οξύ;» → δείκτες.">
+    <h2>Ποια γεύση έχουν όλα αυτά;</h2>
+    <div style="font-size:120px;letter-spacing:30px;margin:10px 0 18px">🍋🥗🍏🥛🍊</div>
+    <div class="opts" id="tasteOpts" style="max-width:1100px">
+      <button class="opt" data-ok="0">🍬 Γλυκιά</button>
+      <button class="opt" data-ok="1">😖 Ξινή</button>
+      <button class="opt" data-ok="0">🧂 Αλμυρή</button>
+      <button class="opt" data-ok="0">☕ Πικρή</button>
+    </div>
+    <div class="row" style="margin-top:26px">
+      <div class="ok hidden" id="tasteOk" style="flex:1.1"><b>Ιδιότητα 1:</b> Τα οξέα έχουν <b>ξινή γεύση</b>.<br><span style="font-size:23px">Το όνομα «οξύ» έρχεται από το αρχαίο <b>ὄξος</b> = ξίδι.</span></div>
+      <div class="warn" style="flex:1">⚠️ <b>Στο εργαστήριο ΠΟΤΕ δεν δοκιμάζουμε!</b><br><span style="font-size:23px">Πολλά οξέα είναι διαβρωτικά. Πώς θα τα αναγνωρίσουμε χωρίς να τα δοκιμάσουμε; →</span></div>
+    </div>
+  </section>
+
+  <!-- ============ 5. ΔΕΙΚΤΕΣ ============ -->
+  <section class="slide" data-tag="ΕΙΚΟΝΙΚΟ ΕΡΓΑΣΤΗΡΙΟ · ΔΕΙΚΤΕΣ"
+    data-notes="<b>Πρόβλεψη → παρατήρηση → εξήγηση.</b> Πριν ρίξετε δείκτη σε κάθε σωλήνα, ζητήστε από την τάξη πρόβλεψη χρώματος. Μετά από 3 δοκιμές εμφανίζεται ο «κώδικας χρωμάτων» και ξεκλειδώνει η 2η ιδιότητα. Ο ζωμός κόκκινου λάχανου και το τσάι είναι φυσικοί δείκτες (το τσάι ανοίγει χρώμα με λεμόνι). Το πορτοκαλί του μεθυλίου γίνεται κόκκινο μόνο σε όξινα. Αν έχετε κόκκινο λάχανο, το πραγματικό πείραμα είναι εύκολο και ασφαλές.">
+    <h2>Δείκτες: ουσίες που αλλάζουν χρώμα</h2>
+    <div class="row" style="margin-top:14px;gap:34px">
+      <div class="col" style="width:400px">
+        <div style="font-size:24px;font-weight:800">1. Διάλεξε δείκτη</div>
+        <div class="col" id="indBtns" style="gap:10px"></div>
+        <div class="card hidden" id="indLegend" style="padding:16px 20px"></div>
+      </div>
+      <div style="flex:1">
+        <div style="font-size:24px;font-weight:800;margin-bottom:8px">2. Πάτησε ένα δοκιμαστικό σωλήνα για να ρίξεις δείκτη <span style="color:var(--muted);font-weight:600">· 🤔 Μαντέψτε πρώτα το χρώμα!</span></div>
+        <div class="row" id="tubes" style="gap:22px;margin-top:56px;justify-content:center"></div>
+        <div class="row" style="margin-top:26px;justify-content:center">
+          <button class="btn ghost" onclick="ind.all()">Ρίξε σε όλους</button>
+          <button class="btn ghost" onclick="ind.reset()">↺ Καθαρά σωληνάρια</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. ΜΕΤΑΛΛΑ ============ -->
+  <section class="slide" data-tag="ΕΙΚΟΝΙΚΟ ΕΡΓΑΣΤΗΡΙΟ · ΜΕΤΑΛΛΑ"
+    data-notes="Ρίξτε διαδοχικά μέταλλα στο αραιό HCl. Παρατηρήστε <b>πόσο γρήγορα</b> βγαίνουν φυσαλίδες (Mg &gt; Zn &gt; Fe) και ότι Cu, Ag, Au δεν αντιδρούν. Μετά το «τεστ σπίρτου» (ποπ!) ξεκλειδώνει η 3η ιδιότητα. Δείξτε τη σειρά δραστικότητας: τα μέταλλα <b>πριν από το H</b> αντιδρούν με τα οξέα. Γενικά: μέταλλο + οξύ → άλας + υδρογόνο.">
+    <h2>Τι παθαίνουν τα μέταλλα μέσα σε οξύ;</h2>
+    <div class="row" style="margin-top:6px;gap:40px">
+      <div style="position:relative;width:520px;height:600px">
+        <div class="beaker" id="mBeaker" style="left:70px;top:120px;width:380px;height:420px">
+          <div class="liquid" id="mLiq" style="height:72%;background:rgba(170,212,255,.6)"><div class="metal" id="mMetal" style="display:none"></div></div>
+        </div>
+        <div style="position:absolute;left:70px;top:548px;width:380px;text-align:center;font-size:24px;font-weight:800;color:var(--muted)">αραιό υδροχλωρικό οξύ (HCl)</div>
+        <div id="mMatch" style="position:absolute;left:330px;top:-10px;font-size:80px;opacity:0;transition:all .7s">🔥</div>
+        <div class="boom hidden" id="mBoom" style="left:150px;top:20px">ΠΟΠ!</div>
+      </div>
+      <div class="col" style="flex:1;gap:16px">
+        <div style="font-size:24px;font-weight:800">Ρίξε ένα μέταλλο στο οξύ:</div>
+        <div id="metalBtns" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px"></div>
+        <div class="card" id="mInfo" style="min-height:150px;font-size:26px"><span style="color:var(--muted)">Διάλεξε μέταλλο…</span></div>
+        <button class="btn acid" id="popBtn" disabled onclick="met.pop()">🔥 Πλησίασε αναμμένο σπίρτο στο αέριο</button>
+        <div>
+          <div style="font-size:21px;font-weight:800;color:var(--muted);margin-bottom:6px">ΣΕΙΡΑ ΔΡΑΣΤΙΚΟΤΗΤΑΣ ΜΕΤΑΛΛΩΝ</div>
+          <div class="series" id="series"></div>
+          <div style="display:flex;justify-content:space-between;font-size:20px;margin-top:6px;font-weight:700"><span style="color:var(--teal)">← αντιδρούν με οξέα, βγάζουν H<sub>2</sub></span><span style="color:#8B8F99">δεν αντιδρούν →</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7. ΑΝΘΡΑΚΙΚΑ ============ -->
+  <section class="slide" data-tag="ΕΙΚΟΝΙΚΟ ΕΡΓΑΣΤΗΡΙΟ · ΑΝΘΡΑΚΙΚΑ"
+    data-notes="Μάρμαρο, κιμωλία και τσόφλι αυγού είναι όλα <b>ανθρακικό ασβέστιο CaCO₃</b>. Η μαγειρική σόδα είναι όξινο ανθρακικό νάτριο. Το αλάτι είναι ο «μάρτυρας» (control): δεν αντιδρά. Ρωτήστε: «Πώς ξέρουμε ότι το αέριο είναι CO₂;» → θολώνει το ασβεστόνερο. Εύκολο πραγματικό πείραμα: ξίδι + μαγειρική σόδα ή ξίδι + τσόφλι αυγού.">
+    <h2>Οξέα + μάρμαρο, κιμωλία, τσόφλι αυγού…</h2>
+    <div class="row" style="margin-top:6px;gap:36px">
+      <div style="position:relative;width:720px;height:600px" id="cApp">
+        <div class="beaker" style="left:40px;top:170px;width:310px;height:360px"><div class="liquid" id="cLiq" style="height:62%;background:rgba(170,212,255,.6)"><div class="metal" id="cSample" style="display:none"></div></div></div>
+        <div style="position:absolute;left:150px;top:146px;width:90px;height:34px;background:#B9845A;border-radius:6px"></div>
+        <div class="tube" id="cTube" style="position:absolute;left:560px;top:200px;width:120px;height:330px;cursor:default">
+          <div class="liq" id="cLime" style="height:72%;background:#E6F3FF"></div>
+          <div id="cMilk" style="position:absolute;left:0;right:0;bottom:0;height:72%;background:#FAFAF5;opacity:0;transition:opacity .4s"></div>
+        </div>
+        <svg width="720" height="600" style="position:absolute;left:0;top:0;pointer-events:none">
+          <path d="M195 150 V70 H620 V470" fill="none" stroke="#8E97AA" stroke-width="14" stroke-linejoin="round"/>
+          <path d="M195 150 V70 H620 V470" fill="none" stroke="#F4F7FB" stroke-width="6" stroke-linejoin="round"/>
+        </svg>
+        <div style="position:absolute;left:40px;top:540px;width:310px;text-align:center;font-size:22px;font-weight:800;color:var(--muted)">αραιό HCl</div>
+        <div style="position:absolute;left:510px;top:540px;width:220px;text-align:center;font-size:22px;font-weight:800;color:var(--muted)">ασβεστόνερο</div>
+      </div>
+      <div class="col" style="flex:1;gap:16px">
+        <div style="font-size:24px;font-weight:800">Ρίξε ένα δείγμα στο οξύ:</div>
+        <div id="carbBtns" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></div>
+        <div class="card" id="cInfo" style="min-height:250px;font-size:26px"><span style="color:var(--muted)">Τι θα συμβεί; Κάντε πρόβλεψη πρώτα…</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 8. ΟΞΙΝΗ ΒΡΟΧΗ ============ -->
+  <section class="slide" data-tag="ΟΞΕΑ & ΠΕΡΙΒΑΛΛΟΝ"
+    data-notes="Σύνδεση με την προηγούμενη διαφάνεια: το μάρμαρο είναι CaCO₃, άρα αντιδρά με τα οξέα. Δοκιμάστε πρώτα κανονική βροχή (pH 5,6) για 100 χρόνια και μετά όξινη (pH 4 ή 3,5). Συζήτηση: από πού έρχονται τα οξέα της βροχής (καύση καυσίμων → οξείδια θείου και αζώτου). Οι αυθεντικές Καρυάτιδες του Ερεχθείου προστατεύονται πλέον σε μουσείο· στον βράχο υπάρχουν αντίγραφα. Σύνδεση και με τη Γεωγραφία: διάβρωση πετρωμάτων, ασβεστόλιθοι.">
+    <h2>Όξινη βροχή: γιατί κινδυνεύουν τα μαρμάρινα μνημεία;</h2>
+    <div class="row" style="margin-top:10px;gap:40px">
+      <div style="position:relative;width:520px;height:640px;background:linear-gradient(#C9D6E3,#EEF2F5);border-radius:24px;overflow:hidden" id="rainBox">
+        <svg viewBox="0 0 520 640" width="520" height="640" style="position:absolute;inset:0">
+          <defs>
+            <filter id="erode" x="-10%" y="-10%" width="120%" height="120%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="4"/>
+              <feDisplacementMap id="dispMap" in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+            </filter>
+          </defs>
+          <rect x="0" y="590" width="520" height="50" fill="#B7A98F"/>
+          <g id="colG" filter="url(#erode)" fill="#F3EEE4" stroke="#C9BFAE" stroke-width="3">
+            <rect x="120" y="70" width="280" height="40" rx="4"/>
+            <rect x="140" y="110" width="240" height="22"/>
+            <circle cx="150" cy="150" r="30"/><circle cx="370" cy="150" r="30"/>
+            <rect x="160" y="130" width="200" height="45" rx="10"/>
+            <rect x="180" y="175" width="160" height="365"/>
+            <g stroke="#D8CFBF" stroke-width="4">
+              <line x1="200" y1="180" x2="200" y2="535"/><line x1="225" y1="180" x2="225" y2="535"/><line x1="250" y1="180" x2="250" y2="535"/>
+              <line x1="275" y1="180" x2="275" y2="535"/><line x1="300" y1="180" x2="300" y2="535"/><line x1="320" y1="180" x2="320" y2="535"/>
+            </g>
+            <rect x="160" y="540" width="200" height="22"/>
+            <rect x="140" y="562" width="240" height="28"/>
+          </g>
+          <circle cx="150" cy="150" r="10" fill="none" stroke="#C9BFAE" stroke-width="3"/><circle cx="370" cy="150" r="10" fill="none" stroke="#C9BFAE" stroke-width="3"/>
+        </svg>
+        <div id="drops" style="position:absolute;inset:0;pointer-events:none"></div>
+        <div style="position:absolute;left:18px;top:14px;font-size:30px;font-weight:900;color:var(--ink)" id="yearsLbl">0 χρόνια</div>
+      </div>
+      <div class="col" style="flex:1;gap:18px">
+        <div class="card">
+          <div style="font-size:26px;font-weight:800">pH της βροχής: <span id="rainPh" style="font-size:40px;color:var(--acid)">5,6</span> <span id="rainKind" style="font-size:24px;color:var(--muted)">(κανονική βροχή)</span></div>
+          <input type="range" id="rainRange" min="3" max="6" step="0.1" value="5.6" style="width:100%;height:50px;accent-color:#E4572E">
+          <div style="display:flex;justify-content:space-between;font-size:20px;color:var(--muted);font-weight:700"><span>3 · πολύ όξινη</span><span>5,6 · κανονική</span><span>6</span></div>
+        </div>
+        <div class="row">
+          <button class="btn acid" id="rainGo" style="flex:1">▶ Πέρασαν 100 χρόνια</button>
+          <button class="btn ghost" onclick="rain.reset()">↺ Νέα κολόνα</button>
+        </div>
+        <div class="card">
+          <div style="font-size:24px;font-weight:800;margin-bottom:8px">Φθορά μαρμάρου</div>
+          <div style="height:34px;background:#EEE9DF;border-radius:12px;overflow:hidden"><div id="dmgBar" style="height:100%;width:0;background:linear-gradient(90deg,#F2B705,#E4572E);transition:width .2s"></div></div>
+        </div>
+        <p style="font-size:25px">Το μάρμαρο είναι <b>ανθρακικό ασβέστιο (CaCO<sub>3</sub>)</b>. Τα οξέα της όξινης βροχής (θειικό, νιτρικό) αντιδρούν μαζί του και το «τρώνε» σιγά σιγά.</p>
+        <p style="font-size:23px;color:var(--muted)">Γι’ αυτό οι αυθεντικές Καρυάτιδες του Ερεχθείου φυλάσσονται σε μουσείο και στη θέση τους υπάρχουν αντίγραφα.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 9. ARRHENIUS ============ -->
+  <section class="slide" data-tag="ΤΙ ΕΙΝΑΙ ΤΕΛΙΚΑ ΤΑ ΟΞΕΑ;"
+    data-notes="Ρίξτε πρώτα ζάχαρη: τα μόρια μένουν ολόκληρα. Μετά HCl: κάθε μόριο «σπάει» σε H⁺ και Cl⁻. Ρωτήστε «ποια η διαφορά;» πριν πατήσετε «Ορισμός». Ο ιοντισμός του HCl εδώ απλοποιείται (στην πραγματικότητα σχηματίζεται H₃O⁺), όπως και στο σχολικό βιβλίο.">
+    <h2>Τι συμβαίνει όταν ένα οξύ μπει στο νερό;</h2>
+    <div class="row" style="margin-top:8px;gap:34px">
+      <canvas id="arCan" width="820" height="600" style="width:820px;height:600px;background:#fff;border:2px solid var(--line);border-radius:22px"></canvas>
+      <div class="col" style="flex:1;gap:16px">
+        <div class="row" style="gap:12px"><button class="btn acid" style="flex:1" onclick="ar.add('HCl')">➕ Ρίξε HCl</button>
+        <button class="btn" style="background:#A0703A;flex:1" onclick="ar.add('sugar')">➕ Ρίξε ζάχαρη</button></div>
+        <button class="btn ghost" onclick="ar.clear()">↺ Άδειασε το ποτήρι</button>
+        <div class="card" style="font-size:25px;line-height:1.6">
+          <span style="color:var(--acid);font-weight:900">● H⁺</span> : <b id="arH">0</b> &nbsp; <span style="color:#2BA84A;font-weight:900">● Cl⁻</span> : <b id="arCl">0</b><br>
+          <span style="color:#A0703A;font-weight:900">⬢ μόρια ζάχαρης</span> : <b id="arS">0</b>
+        </div>
+        <div id="arQ" class="col" style="gap:14px"><div class="hint">🤔 Τι κάνει το HCl μέσα στο νερό που ΔΕΝ το κάνει η ζάχαρη;</div>
+        <button class="btn teal" onclick="document.getElementById('arQ').classList.add('hidden');reveal('arDef')">Ορισμός</button></div>
+        <div class="ok hidden" id="arDef"><b>Οξέα</b> (κατά Arrhenius) είναι οι χημικές ενώσεις που, όταν διαλύονται στο νερό, δίνουν <b>κατιόντα υδρογόνου H⁺</b>.<div class="eq" style="margin-top:8px">HCl → H<sup>+</sup> + Cl<sup>−</sup></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 10. ΣΗΜΑΝΤΙΚΑ ΟΞΕΑ ============ -->
+  <section class="slide" data-tag="ΣΗΜΑΝΤΙΚΑ ΟΞΕΑ"
+    data-notes="Γυρίστε μία μία τις κάρτες (ή ζητήστε από μαθητές να γράψουν πρώτα τον ιοντισμό στο τετράδιο). Στο τέλος πατήστε «Τι κοινό έχουν;» για να τονιστεί το H⁺ σε όλες τις εξισώσεις: αυτό εξηγεί γιατί όλα τα οξέα έχουν κοινές ιδιότητες.">
+    <h2>Τέσσερα σημαντικά οξέα</h2>
+    <p class="lead">Πατήστε κάθε κάρτα: τι δίνει το οξύ μέσα στο νερό;</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px" id="acidCards">
+      <div class="flip" style="height:220px"><div class="inner"><div class="face front"><div style="font-size:70px;font-weight:900">HCl</div><div class="nm">Υδροχλωρικό οξύ</div></div><div class="face back" style="background:var(--ink);border-color:var(--ink)"><div class="eq" style="font-size:42px">HCl → <span class="hp">H<sup>+</sup></span> + Cl<sup>−</sup></div><div class="sm">ακουαφόρτε, γαστρικό υγρό</div></div></div></div>
+      <div class="flip" style="height:220px"><div class="inner"><div class="face front"><div style="font-size:70px;font-weight:900">HNO<sub>3</sub></div><div class="nm">Νιτρικό οξύ</div></div><div class="face back" style="background:var(--ink);border-color:var(--ink)"><div class="eq" style="font-size:42px">HNO<sub>3</sub> → <span class="hp">H<sup>+</sup></span> + NO<sub>3</sub><sup>−</sup></div><div class="sm">λιπάσματα, όξινη βροχή</div></div></div></div>
+      <div class="flip" style="height:220px"><div class="inner"><div class="face front"><div style="font-size:70px;font-weight:900">H<sub>2</sub>SO<sub>4</sub></div><div class="nm">Θειικό οξύ</div></div><div class="face back" style="background:var(--ink);border-color:var(--ink)"><div class="eq" style="font-size:42px">H<sub>2</sub>SO<sub>4</sub> → <span class="hp">2H<sup>+</sup></span> + SO<sub>4</sub><sup>2−</sup></div><div class="sm">μπαταρίες, λιπάσματα, βιομηχανία</div></div></div></div>
+      <div class="flip" style="height:220px"><div class="inner"><div class="face front"><div style="font-size:64px;font-weight:900">CH<sub>3</sub>COOH</div><div class="nm">Οξικό οξύ</div></div><div class="face back" style="background:var(--ink);border-color:var(--ink)"><div class="eq" style="font-size:40px">CH<sub>3</sub>COOH → <span class="hp">H<sup>+</sup></span> + CH<sub>3</sub>COO<sup>−</sup></div><div class="sm">ξίδι</div></div></div></div>
+    </div>
+    <div class="row" style="margin-top:22px;align-items:center">
+      <button class="btn gold" onclick="commonH()">Τι κοινό έχουν όλα;</button>
+      <div class="ok hidden" id="commonMsg" style="flex:1;padding:12px 22px">Όλα δίνουν <b>H⁺</b> στο νερό, και γι’ αυτό έχουν <b>κοινές ιδιότητες</b>!</div>
+    </div>
+  </section>
+
+  <!-- ============ 11. pH ============ -->
+  <section class="slide" data-tag="Η ΚΛΙΜΑΚΑ pH"
+    data-notes="Σύρετε τη λαβή ή πατήστε τις ουσίες. Ζητήστε από μαθητές να έρθουν να «βρουν» μια ουσία. Παρατηρήστε το κουτί με τα ιόντα: όξινο → περισσότερα H⁺ από OH⁻, ουδέτερο → ίσα, βασικό → περισσότερα OH⁻. Το καθαρό νερό έχει λίγα H⁺ και OH⁻ σε ίσο αριθμό. Μέτρηση pH: πεχαμετρικό χαρτί (γενικός δείκτης) ή πεχάμετρο. Χρήσιμο παράδειγμα: στα ενυδρεία το pH πρέπει να είναι κατάλληλο για τα ψάρια.">
+    <h2>Πόσο όξινο είναι; Η κλίμακα pH</h2>
+    <div style="margin-top:22px;width:1400px;margin-left:20px">
+      <div style="display:flex;justify-content:space-between;font-size:22px;font-weight:900;margin-bottom:12px"><span style="color:#D7191C">← ΟΞΙΝΑ (pH &lt; 7)</span><span style="color:#3DAE6A">ΟΥΔΕΤΕΡΑ (7)</span><span style="color:#4B3F9E">ΒΑΣΙΚΑ (pH &gt; 7) →</span></div>
+      <div class="phbar" id="phBar"><div class="phhandle" id="phHandle"></div></div>
+      <div class="ticks" id="phTicks"></div>
+      <div style="position:relative;height:184px" id="phChips"></div>
+    </div>
+    <div class="row" style="gap:22px">
+      <div class="card" style="width:400px;display:flex;align-items:center;gap:20px">
+        <div id="phSw" style="width:96px;height:150px;border-radius:10px 10px 46px 46px;border:5px solid #8E97AA;border-top:0;transition:background .4s"></div>
+        <div><div style="font-size:24px;color:var(--muted);font-weight:800">pH</div><div id="phVal" style="font-size:86px;font-weight:900;line-height:1">7,0</div><div id="phCat" style="font-size:30px;font-weight:900">Ουδέτερο</div></div>
+      </div>
+      <div class="card" style="flex:1;padding:14px 18px">
+        <div style="display:flex;justify-content:space-between;font-size:22px;font-weight:800"><span><span style="color:var(--acid)">● H⁺</span> &nbsp; <span style="color:var(--blue)">● OH⁻</span></span><span id="phCmp">H⁺ = OH⁻</span></div>
+        <div class="dotbox" id="phDots" style="height:170px;margin-top:8px"></div>
+      </div>
+      <div class="card" style="width:380px;font-size:23px;line-height:1.4">
+        <b>Το καθαρό νερό</b> έχει πολύ λίγα ιόντα:<div class="eq" style="font-size:28px;margin:4px 0">H<sub>2</sub>O ⇌ H<sup>+</sup> + OH<sup>−</sup></div>
+        <b>Μετράμε pH με:</b> πεχαμετρικό χαρτί 🎨 ή πεχάμετρο 📟
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 12. ΑΡΑΙΩΣΗ ============ -->
+  <section class="slide" data-tag="pH & ΑΡΑΙΩΣΗ"
+    data-notes="Πριν πατήσετε: «Αν ρίξουμε νερό στο οξύ, το pH θα ανέβει ή θα κατέβει;» Κάθε πάτημα = αραίωση 10 φορές. Παρατηρήστε ότι τα H⁺ λιγοστεύουν και το pH ανεβαίνει, αλλά <b>σταματά κοντά στο 7</b>. Αντίστροφα: πιο πυκνό οξύ → πιο μικρό pH.">
+    <h2>Τι γίνεται αν ρίξουμε νερό σε οξύ;</h2>
+    <div class="row" style="margin-top:14px;gap:40px">
+      <div style="position:relative;width:440px;height:600px">
+        <div class="meter" id="dMeter" style="position:absolute;left:60px;top:0;width:320px">pH 1,0</div>
+        <div class="beaker" style="left:60px;top:150px;width:320px;height:380px"><div class="liquid" id="dLiq" style="height:78%"></div></div>
+        <div style="position:absolute;left:0;top:550px;width:440px;text-align:center;font-size:24px;font-weight:800;color:var(--muted)" id="dLbl">υδροχλωρικό οξύ</div>
+      </div>
+      <div class="col" style="flex:1;gap:16px">
+        <div class="row">
+          <button class="btn blue" id="dBtn" onclick="dil.step()" style="flex:1">💧 Αραίωσε 10 φορές</button>
+          <button class="btn ghost" onclick="dil.reset()">↺ Από την αρχή</button>
+        </div>
+        <svg id="dGraph" width="900" height="300" viewBox="0 0 900 380" style="background:#fff;border:2px solid var(--line);border-radius:20px"></svg>
+        <div class="hint">🤔 Αν συνεχίσουμε να ρίχνουμε νερό, θα γίνει ποτέ το διάλυμα <b>βασικό</b> (pH &gt; 7);</div>
+        <div class="row" style="align-items:flex-start">
+          <button class="btn teal" onclick="reveal('dAns',this)">Απάντηση</button>
+          <div class="ok hidden" id="dAns" style="flex:1;padding:12px 20px">Όχι! Με την αραίωση το pH <b>αυξάνεται και πλησιάζει το 7</b>, αλλά δεν το ξεπερνά. Όσο πιο <b>πυκνό</b> το οξύ, τόσο <b>μικρότερο</b> το pH.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 13. ΠΑΙΧΝΙΔΙ ΤΑΞΙΝΟΜΗΣΗΣ ============ -->
+  <section class="slide" data-tag="ΠΑΙΧΝΙΔΙ · ΤΑΞΙΝΟΜΗΣΗ"
+    data-notes="Παίζει όλη η τάξη μαζί: διαβάστε την ουσία και το χρώμα του γενικού δείκτη, η τάξη ψηφίζει με τα χέρια και ένας μαθητής πατά την απάντηση. Είναι μια ήπια «πρόβα» πριν από το ομαδικό κουίζ.">
+    <h2>Όξινο, ουδέτερο ή βασικό;</h2>
+    <p class="lead">Κοιτάξτε το χρώμα του γενικού δείκτη και αποφασίστε!</p>
+    <div class="row" style="gap:40px;align-items:stretch">
+      <div class="bigcard" style="width:620px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px" id="sortCard">
+        <div id="sEmo" style="font-size:130px;line-height:1.1">🍋</div>
+        <div id="sName" style="font-size:44px;font-weight:900">Χυμός λεμονιού</div>
+        <div style="display:flex;align-items:center;gap:16px;font-size:26px;margin-top:10px">Πεχαμετρικό χαρτί: <span id="sSw" style="display:inline-block;width:90px;height:44px;border-radius:8px;border:2px solid rgba(0,0,0,.2)"></span> <b id="sPh">pH ≈ 2</b></div>
+      </div>
+      <div class="col" style="flex:1;gap:18px">
+        <button class="opt" data-c="a" style="background:#FFE3DC;border-color:#E8382A;font-size:38px;text-align:center">🔴 Όξινο</button>
+        <button class="opt" data-c="n" style="background:#E3F4E1;border-color:#3DAE6A;font-size:38px;text-align:center">🟢 Ουδέτερο</button>
+        <button class="opt" data-c="b" style="background:#E8E4F7;border-color:#4B3F9E;font-size:38px;text-align:center">🟣 Βασικό</button>
+        <div class="row" style="align-items:center;justify-content:space-between">
+          <div class="score" id="sScore">Σωστά: 0 / 0</div>
+          <button class="btn" id="sNext" onclick="sorter.next()">Επόμενο →</button>
+        </div>
+        <div id="sFb" style="font-size:28px;font-weight:800;min-height:40px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 14. ΚΟΥΙΖ ΟΜΑΔΩΝ ============ -->
+  <section class="slide" data-tag="ΚΟΥΙΖ ΟΜΑΔΩΝ"
+    data-notes="Χωρίστε την τάξη απλά στα δύο (π.χ. δεξιά / αριστερή πλευρά). Οι ομάδες απαντούν <b>εναλλάξ</b>: η ομάδα που έχει σειρά συνεννοείται 20΄΄ και ένας εκπρόσωπος πατά. Με τα κουμπιά +/− μπορείτε να διορθώσετε τον βαθμό (π.χ. bonus για καλή εξήγηση). Ήπια, «μεταβατική» μορφή ομαδικής δουλειάς.">
+    <div class="row" style="gap:22px;margin-bottom:22px">
+      <div class="team A" id="tA"><div><div class="nmT">Ομάδα Α</div><div style="display:flex;gap:6px;margin-top:4px"><button class="mini" onclick="quiz.adj(0,-1)">−</button><button class="mini" onclick="quiz.adj(0,1)">+</button></div></div><div class="pts" id="pA">0</div></div>
+      <div style="display:flex;align-items:center;font-size:28px;font-weight:900;color:var(--muted)" id="qNum">1 / 10</div>
+      <div class="team B" id="tB"><div><div class="nmT">Ομάδα Β</div><div style="display:flex;gap:6px;margin-top:4px"><button class="mini" onclick="quiz.adj(1,-1)">−</button><button class="mini" onclick="quiz.adj(1,1)">+</button></div></div><div class="pts" id="pB">0</div></div>
+    </div>
+    <div id="qWrap">
+      <div id="qTurn" style="font-size:26px;font-weight:900;margin-bottom:8px"></div>
+      <div id="qText" style="font-size:44px;font-weight:800;line-height:1.2;margin-bottom:24px;min-height:110px"></div>
+      <div class="opts" id="qOpts"></div>
+      <div class="row" style="margin-top:22px;align-items:center;justify-content:space-between">
+        <div id="qFb" style="font-size:28px;font-weight:800"></div>
+        <button class="btn" id="qNext" onclick="quiz.next()">Επόμενη ερώτηση →</button>
+      </div>
+    </div>
+    <div id="qEnd" class="hidden" style="text-align:center;margin-top:40px">
+      <div style="font-size:120px">🏆</div>
+      <div id="qWinner" style="font-size:64px;font-weight:900"></div>
+      <button class="btn ghost" style="margin-top:30px" onclick="quiz.start()">↺ Ξανά από την αρχή</button>
+    </div>
+  </section>
+
+  <!-- ============ 15. ΣΥΝΟΨΗ ============ -->
+  <section class="slide" data-tag="ΣΥΝΟΨΗ"
+    data-notes="Επιστρέψτε στην ερώτηση της αρχής: «Τι κοινό έχουν λεμόνι, ξίδι, μυρμήγκι, μπαταρία;» → Όλα περιέχουν οξέα, που στο νερό δίνουν H⁺. Αν κάποια ιδιότητα δεν ξεκλειδώθηκε, πατήστε την κάρτα για να εμφανιστεί.">
+    <h2>Τι μάθαμε για τα οξέα</h2>
+    <div class="row" style="margin-top:20px;gap:36px">
+      <div class="col" style="flex:1.15;gap:14px" id="sumProps"></div>
+      <div class="col" style="flex:1;gap:16px">
+        <div class="card" style="font-size:25px;line-height:1.45"><b style="color:var(--acid)">Ορισμός (Arrhenius):</b> οξέα είναι οι ενώσεις που στο νερό δίνουν <b>H⁺</b>.</div>
+        <div class="card" style="font-size:25px;line-height:1.45"><b style="color:var(--acid)">pH:</b> όξινα &lt; 7 · ουδέτερα = 7 · βασικά &gt; 7<br>Πιο πυκνό οξύ → πιο μικρό pH.<br>Αραίωση → το pH πλησιάζει το 7.</div>
+        <div class="card" style="font-size:25px;line-height:1.45"><b style="color:var(--acid)">Περιβάλλον:</b> η όξινη βροχή διαβρώνει τα μάρμαρα και βλάπτει λίμνες, ψάρια και δάση.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 16. EXIT TICKET ============ -->
+  <section class="slide" data-tag="ΚΛΕΙΣΙΜΟ"
+    data-notes="«Εισιτήριο εξόδου» στο τετράδιο (3΄). Μπορείτε να ζητήσετε από 2–3 μαθητές να διαβάσουν την ερώτησή τους: καλή αφετηρία για το επόμενο μάθημα (βάσεις). Το πείραμα για το σπίτι είναι ασφαλές, αλλά με επίβλεψη ενήλικα.">
+    <h2>Εισιτήριο εξόδου 🎟️</h2>
+    <p class="lead">Γράψτε στο τετράδιο πριν φύγετε:</p>
+    <div class="row" style="gap:26px">
+      <div class="card" style="flex:1;text-align:center;border-color:var(--acid)"><div style="font-size:110px;font-weight:900;color:var(--acid);line-height:1">3</div><p style="font-size:30px;font-weight:700">ιδιότητες των οξέων</p></div>
+      <div class="card" style="flex:1;text-align:center;border-color:var(--teal)"><div style="font-size:110px;font-weight:900;color:var(--teal);line-height:1">2</div><p style="font-size:30px;font-weight:700">οξέα που υπάρχουν στο σπίτι σας</p></div>
+      <div class="card" style="flex:1;text-align:center;border-color:var(--purple)"><div style="font-size:110px;font-weight:900;color:var(--purple);line-height:1">1</div><p style="font-size:30px;font-weight:700">ερώτηση που έχετε ακόμα</p></div>
+    </div>
+    <div class="hint" style="margin-top:30px;font-size:27px;line-height:1.45">🏠 <b>Πείραμα για το σπίτι (με έναν ενήλικα):</b> Βράστε φύλλα κόκκινου λάχανου, σουρώστε τον μωβ ζωμό και ρίξτε λίγο σε ποτήρια με ξίδι, χυμό λεμονιού, μαγειρική σόδα και σαπουνόνερο. Ζωγραφίστε τα χρώματα που βλέπετε!</div>
+  </section>
+
+  <div id="notes"></div>
+  <div id="toast"></div>
+
+  <div class="bottombar">
+    <div class="left" id="counter">1 / 16</div>
+    <button class="nav" onclick="go(cur-1)">◀</button>
+    <div id="dots"></div>
+    <button class="nav main" onclick="go(cur+1)">Επόμενο ▶</button>
+    <div class="side">
+      <button class="nav" onclick="toggleNotes()" title="Σημειώσεις καθηγητή (N)">📝</button>
+      <button class="nav" onclick="toggleFS()" title="Πλήρης οθόνη (F)">⛶</button>
+    </div>
+  </div>
+
+</div></div>
+
+<script>
+/* ===================== CORE ===================== */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const stage = $('#stage');
+const slides = $$('.slide');
+let cur = 0;
+const fmt = (x,d=1) => x.toFixed(d).replace('.', ',');
+const rand = (a,b) => a + Math.random()*(b-a);
+const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
+
+function fit(){
+  const s = Math.min(window.innerWidth/1600, window.innerHeight/900);
+  stage.style.transform = `scale(${s})`;
+}
+window.addEventListener('resize', fit); fit();
+
+slides.forEach((_,i)=>{ const d=document.createElement('span'); d.onclick=()=>go(i); $('#dots').appendChild(d); });
+function go(i){
+  i = clamp(i, 0, slides.length-1);
+  slides[cur].classList.remove('active');
+  cur = i;
+  slides[cur].classList.add('active');
+  $('#sectionTag').textContent = slides[cur].dataset.tag || 'ΟΞΕΑ';
+  $('#counter').textContent = (cur+1) + ' / ' + slides.length;
+  $$('#dots span').forEach((d,k)=>d.classList.toggle('on', k===cur));
+  $('#notes').innerHTML = '📝 ' + (slides[cur].dataset.notes || '');
+  if (slides[cur].querySelector('#sumProps')) renderSummary();
+}
+document.addEventListener('keydown', e=>{
+  if (e.target.tagName === 'INPUT') return;
+  if (['ArrowRight','PageDown',' '].includes(e.key)) { e.preventDefault(); go(cur+1); }
+  else if (['ArrowLeft','PageUp'].includes(e.key)) { e.preventDefault(); go(cur-1); }
+  else if (e.key==='n' || e.key==='N' || e.key==='ν') toggleNotes();
+  else if (e.key==='f' || e.key==='F' || e.key==='φ') toggleFS();
+  else if (e.key==='Home') go(0);
+  else if (e.key==='End') go(slides.length-1);
+});
+function toggleNotes(){ $('#notes').classList.toggle('show'); }
+function toggleFS(){
+  if (!document.fullscreenElement) { (document.documentElement.requestFullscreen||function(){}).call(document.documentElement); }
+  else document.exitFullscreen();
+}
+let toastT;
+function toast(msg, cls=''){
+  const t = $('#toast'); t.className = cls; t.innerHTML = msg;
+  void t.offsetWidth; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), 3200);
+}
+function reveal(id, btn){ const el=$('#'+id); el.classList.remove('hidden'); el.classList.add('pop'); if(btn) btn.disabled=true; }
+
+/* properties to unlock */
+const PROPS = {
+  1:'Έχουν <b>ξινή γεύση</b>',
+  2:'Αλλάζουν το <b>χρώμα των δεικτών</b>',
+  3:'Αντιδρούν με <b>δραστικά μέταλλα</b> → ελευθερώνουν <b>υδρογόνο (H<sub>2</sub>)</b>',
+  4:'Αντιδρούν με <b>ανθρακικά άλατα</b> → ελευθερώνουν <b>διοξείδιο του άνθρακα (CO<sub>2</sub>)</b>'
+};
+const unlocked = new Set();
+function unlock(n){
+  if (unlocked.has(n)) return;
+  unlocked.add(n);
+  const pip = $(`#props .pip[data-p="${n}"]`); pip.classList.add('on'); pip.textContent = n;
+  toast(`🔓 Ιδιότητα ${n}/4: ${PROPS[n]}`, 'unlock');
+}
+$('#props').onclick = ()=>{
+  const list = [1,2,3,4].map(n=> unlocked.has(n) ? `✅ ${PROPS[n]}` : `🔒 Ιδιότητα ${n}: ???`).join('<br>');
+  toast(list);
+};
+
+/* ===================== FLIP CARDS ===================== */
+$$('.flip').forEach(c=>c.addEventListener('click', ()=>c.classList.toggle('flipped')));
+function flipAll(btn){ btn.closest('.slide').querySelectorAll('.flip').forEach(c=>c.classList.add('flipped')); }
+function commonH(){
+  $$('#acidCards .flip').forEach(c=>c.classList.add('flipped'));
+  $$('#acidCards .hp').forEach(h=>{ h.style.background='#F2B705'; h.style.color='#1E2230'; h.style.borderRadius='8px'; h.style.padding='0 6px'; });
+  reveal('commonMsg');
+}
+
+/* ===================== TASTE ===================== */
+$$('#tasteOpts .opt').forEach(b=>b.onclick=()=>{
+  if (b.dataset.ok==='1'){ b.classList.add('right'); $$('#tasteOpts .opt').forEach(x=>x.disabled=true); reveal('tasteOk'); unlock(1); }
+  else { b.classList.add('wrong'); }
+});
+
+/* ===================== INDICATORS ===================== */
+const INDS = {
+  litmus:{name:'Ηλιοτρόπιο', base:'#8E5BA8', col:pH=> pH<5?'#D7263D': pH<8?'#8E5BA8':'#3F6FD8'},
+  mo:{name:'Πορτοκαλί του μεθυλίου', base:'#F07F2D', col:pH=> pH<3.1?'#D7263D': pH<4.4?'#F07F2D':'#F6C21C', note:'Ξεχωρίζει μόνο τα όξινα: σε ουδέτερα και βασικά μένει κίτρινο.'},
+  cab:{name:'Ζωμός κόκκινου λάχανου', base:'#7B3FA0', col:pH=> pH<=2.5?'#E0245E': pH<=4?'#C2378F': pH<=7.5?'#7B3FA0': pH<=9?'#3B6FD0': pH<=11?'#1F9E89':'#B8C21A', note:'Φυσικός δείκτης με πολλά χρώματα!'},
+  tea:{name:'Τσάι', base:'#A8642A', col:pH=> pH<4?'#E3B04B': pH<7.5?'#A8642A':'#5A2E12', note:'Το τσάι «ανοίγει» χρώμα με λεμόνι.'}
+};
+const SOLS = [
+  {n:'Καθαρό νερό', pH:7, c:'#E3F0FB'},
+  {n:'Ξίδι', pH:3, c:'#F6EFD9'},
+  {n:'Χυμός λεμονιού', pH:2, c:'#FFF4B8'},
+  {n:'Μαγειρική σόδα', pH:8.3, c:'#EEF1F4'},
+  {n:'Σαπουνόνερο', pH:10, c:'#E9EEFF'}
+];
+const ind = {
+  sel:null, tested:0,
+  init(){
+    Object.entries(INDS).forEach(([k,v])=>{
+      const b=document.createElement('button'); b.className='chipbtn';
+      b.innerHTML=`<span class="sw" style="background:${v.base}"></span>${v.name}`;
+      b.onclick=()=>{ this.sel=k; $$('#indBtns .chipbtn').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); this.reset(); if(this.tested>=3) this.legend(); };
+      $('#indBtns').appendChild(b);
+    });
+    SOLS.forEach((s,i)=>{
+      const w=document.createElement('div'); w.className='tubewrap';
+      w.innerHTML=`<div class="tube"><div class="liq" style="background:${s.c}"></div></div><div class="lbl">${s.n}</div><div class="ph" data-ph></div>`;
+      w.querySelector('.tube').onclick=()=>this.test(i);
+      $('#tubes').appendChild(w);
+    });
+  },
+  test(i){
+    if(!this.sel){ toast('👆 Διάλεξε πρώτα δείκτη από αριστερά'); return; }
+    const w=$('#tubes').children[i]; if(w.dataset.done) return; w.dataset.done=1;
+    const I=INDS[this.sel];
+    const d=document.createElement('div'); d.className='drop'; d.style.background=I.base; w.appendChild(d);
+    d.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(190px)',opacity:.9}],{duration:600,easing:'ease-in'}).onfinish=()=>{
+      d.remove(); w.querySelector('.liq').style.background=I.col(SOLS[i].pH);
+      w.querySelector('[data-ph]').textContent = 'pH ≈ '+fmt(SOLS[i].pH, SOLS[i].pH%1?1:0);
+    };
+    this.tested++;
+    if(this.tested===3){ unlock(2); }
+    if(this.tested>=3) setTimeout(()=>this.legend(),700);
+  },
+  all(){ SOLS.forEach((_,i)=>setTimeout(()=>this.test(i), i*180)); },
+  reset(){
+    [...$('#tubes').children].forEach((w,i)=>{ delete w.dataset.done; w.querySelector('.liq').style.background=SOLS[i].c; w.querySelector('[data-ph]').textContent=''; });
+  },
+  legend(){
+    if(!this.sel) return;
+    const I=INDS[this.sel], L=$('#indLegend');
+    const sw=(c,t)=>`<div style="display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700"><span style="width:34px;height:34px;border-radius:8px;background:${c};border:2px solid rgba(0,0,0,.15)"></span>${t}</div>`;
+    L.innerHTML=`<div style="font-size:21px;font-weight:900;color:var(--muted);margin-bottom:8px">ΚΩΔΙΚΑΣ ΧΡΩΜΑΤΩΝ · ${I.name.toUpperCase()}</div>`+
+      sw(I.col(2),'σε όξινο')+sw(I.col(7),'σε ουδέτερο')+sw(I.col(10),'σε βασικό')+(I.note?`<div style="font-size:19px;color:var(--muted);margin-top:6px">${I.note}</div>`:'');
+    L.classList.remove('hidden');
+  }
+};
+ind.init();
+
+/* ===================== METALS ===================== */
+const METALS = [
+  {s:'Mg', n:'Μαγνήσιο', col:'#D9DDE3', rate:45, eq:'Mg + 2HCl → MgCl<sub>2</sub> + H<sub>2</sub>↑', sh:true},
+  {s:'Zn', n:'Ψευδάργυρος', col:'#A9B4C2', rate:16, eq:'Zn + 2HCl → ZnCl<sub>2</sub> + H<sub>2</sub>↑'},
+  {s:'Fe', n:'Σίδηρος', col:'#6B6E73', rate:5, eq:'Fe + 2HCl → FeCl<sub>2</sub> + H<sub>2</sub>↑'},
+  {s:'Cu', n:'Χαλκός', col:'#C8733A', rate:0},
+  {s:'Ag', n:'Άργυρος', col:'#E6E8EC', rate:0},
+  {s:'Au', n:'Χρυσός', col:'#E8B923', rate:0}
+];
+const SERIES = ['K','Na','Ca','Mg','Al','Zn','Fe','Sn','Pb','H','Cu','Hg','Ag','Pt','Au'];
+const met = {
+  timer:null, active:null,
+  init(){
+    METALS.forEach((m,i)=>{
+      const b=document.createElement('button'); b.className='chipbtn';
+      b.style.fontSize='22px'; b.innerHTML=`<span class="sw" style="background:${m.col};border-radius:6px"></span>${m.s} · ${m.n}`;
+      b.onclick=()=>{ $$('#metalBtns .chipbtn').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); this.drop(i); };
+      $('#metalBtns').appendChild(b);
+    });
+    const after = SERIES.indexOf('H');
+    SERIES.forEach((s,k)=>{ const sp=document.createElement('span'); sp.textContent=s; sp.dataset.s=s; if(s==='H') sp.className='H'; else if(k>after) sp.className='no'; $('#series').appendChild(sp); });
+  },
+  drop(i){
+    const m=METALS[i]; this.active=m; clearInterval(this.timer);
+    $$('#mLiq .bubble').forEach(b=>b.remove());
+    const el=$('#mMetal');
+    el.style.transition='none'; el.style.display='block'; el.style.width='110px'; el.style.height='34px'; el.style.background=m.col;
+    el.style.borderRadius='6px'; el.style.border='2px solid rgba(0,0,0,.2)'; el.style.opacity=1;
+    el.animate([{transform:'translate(-50%,-320px)'},{transform:'translate(-50%,0)'}],{duration:550,easing:'cubic-bezier(.5,0,1,1)'});
+    $$('#series span').forEach(s=>s.classList.toggle('cur', s.dataset.s===m.s));
+    $('#popBtn').disabled = !m.rate;
+    if(m.rate){
+      $('#mInfo').innerHTML=`<b style="color:var(--teal)">${m.n}: αντιδρά!</b> Βγαίνουν φυσαλίδες αερίου.<div class="eq" style="margin-top:10px">${m.eq}</div><div style="font-size:21px;color:var(--muted);margin-top:6px">μέταλλο + οξύ → άλας + υδρογόνο</div>`;
+      setTimeout(()=>{
+        if(this.active!==m) return;
+        if(m.sh){ el.style.transition='width 7s linear, height 7s linear, opacity 7s'; el.style.width='0px'; el.style.height='0px'; }
+        let t=0;
+        this.timer=setInterval(()=>{
+          t+=100;
+          const r = m.sh ? m.rate*Math.max(0,1-t/7500) : m.rate;
+          const n = Math.floor(r/10) + (Math.random()<(r%10)/10?1:0);
+          for(let k=0;k<n;k++) bubble($('#mLiq'), 190+rand(-50,50), rand(5,12));
+          if(t>9000) clearInterval(this.timer);
+        },100);
+      },560);
+    } else {
+      $('#mInfo').innerHTML=`<b style="color:#8B8F99">${m.n}: καμία αντίδραση.</b><br>Δεν βγαίνουν φυσαλίδες: ο ${m.n.toLowerCase()} βρίσκεται <b>μετά το υδρογόνο</b> στη σειρά δραστικότητας.`;
+    }
+  },
+  pop(){
+    const mt=$('#mMatch');
+    mt.style.opacity=1; mt.style.transform='translate(-120px,60px)';
+    setTimeout(()=>{
+      const b=$('#mBoom'); b.classList.remove('hidden');
+      b.animate([{transform:'scale(.3)',opacity:0},{transform:'scale(1.25)',opacity:1},{transform:'scale(1)',opacity:1}],{duration:500});
+      $('#mInfo').innerHTML += `<div class="ok pop" style="margin-top:10px;font-size:23px;padding:10px 16px">«Ποπ!» Το αέριο είναι <b>υδρογόνο (H<sub>2</sub>)</b>: καίγεται με χαρακτηριστικό ήχο.</div>`;
+      $('#popBtn').disabled=true;
+      unlock(3);
+      setTimeout(()=>{ b.classList.add('hidden'); mt.style.opacity=0; mt.style.transform='none'; },1600);
+    },700);
+  }
+};
+met.init();
+
+function bubble(container, x, r, opts={}){
+  const b=document.createElement('div'); b.className='bubble';
+  b.style.width=b.style.height=(2*r)+'px'; b.style.left=(x-r)+'px'; b.style.bottom=(opts.bottom??20)+'px';
+  container.appendChild(b);
+  const h = container.clientHeight - (opts.bottom??20);
+  b.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${rand(-25,25)}px,${-h}px)`,opacity:.25}],
+    {duration:rand(1100,2000),easing:'ease-in'}).onfinish=()=>{ b.remove(); opts.done&&opts.done(); };
+}
+
+/* ===================== CARBONATES ===================== */
+const CARBS = [
+  {n:'Μάρμαρο', e:'🪨', col:'#F1EEE8', shape:'14px', rate:14, eq:'CaCO<sub>3</sub> + 2HCl → CaCl<sub>2</sub> + H<sub>2</sub>O + CO<sub>2</sub>↑', what:'ανθρακικό ασβέστιο'},
+  {n:'Κιμωλία', e:'🖍️', col:'#FFFFFF', shape:'4px', rate:20, eq:'CaCO<sub>3</sub> + 2HCl → CaCl<sub>2</sub> + H<sub>2</sub>O + CO<sub>2</sub>↑', what:'ανθρακικό ασβέστιο', w:140, h:28},
+  {n:'Τσόφλι αυγού', e:'🥚', col:'#F5E6CC', shape:'60px 60px 8px 8px', rate:12, eq:'CaCO<sub>3</sub> + 2HCl → CaCl<sub>2</sub> + H<sub>2</sub>O + CO<sub>2</sub>↑', what:'ανθρακικό ασβέστιο'},
+  {n:'Μαγειρική σόδα', e:'🧁', col:'#FAFAFA', shape:'50% 50% 6px 6px', rate:45, eq:'NaHCO<sub>3</sub> + HCl → NaCl + H<sub>2</sub>O + CO<sub>2</sub>↑', what:'όξινο ανθρακικό νάτριο', short:true},
+  {n:'Αλάτι (για σύγκριση)', e:'🧂', col:'#F4F6F8', shape:'3px', rate:0}
+];
+const carb = {
+  timer:null, milk:0,
+  init(){
+    CARBS.forEach((c,i)=>{
+      const b=document.createElement('button'); b.className='chipbtn'; b.innerHTML=`<span style="font-size:34px">${c.e}</span>${c.n}`;
+      if(i===4) b.style.gridColumn='1 / 3';
+      b.onclick=()=>{ $$('#carbBtns .chipbtn').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); this.drop(i); };
+      $('#carbBtns').appendChild(b);
+    });
+  },
+  drop(i){
+    const c=CARBS[i]; clearInterval(this.timer);
+    this.milk=0; $('#cMilk').style.opacity=0;
+    $$('#cLiq .bubble, #cTube .bubble').forEach(b=>b.remove());
+    const el=$('#cSample'); el.style.transition='none'; el.style.display='block';
+    el.style.width=(c.w||100)+'px'; el.style.height=(c.h||52)+'px'; el.style.background=c.col; el.style.borderRadius=c.shape; el.style.border='2px solid rgba(0,0,0,.18)'; el.style.opacity=1;
+    el.animate([{transform:'translate(-50%,-260px)'},{transform:'translate(-50%,0)'}],{duration:550,easing:'cubic-bezier(.5,0,1,1)'});
+    if(!c.rate){
+      $('#cInfo').innerHTML=`<b style="color:#8B8F99">Καμία αντίδραση.</b><br>Το αλάτι (NaCl) <b>δεν</b> είναι ανθρακικό άλας: δεν βγαίνει αέριο και το ασβεστόνερο μένει διαυγές.`;
+      return;
+    }
+    $('#cInfo').innerHTML=`<b style="color:var(--teal)">${c.n}: αφρίζει!</b> <span style="font-size:22px;color:var(--muted)">(${c.what})</span><div class="eq" style="margin-top:10px;font-size:29px">${c.eq}</div><div id="cLimeMsg" style="font-size:22px;color:var(--muted);margin-top:10px">Παρακολουθήστε το ασβεστόνερο…</div>`;
+    let t=0; const dur = c.short?5000:9000;
+    setTimeout(()=>{
+      this.timer=setInterval(()=>{
+        t+=100;
+        const r = c.short ? c.rate*Math.max(0,1-t/dur) : c.rate;
+        const n = Math.floor(r/10) + (Math.random()<(r%10)/10?1:0);
+        for(let k=0;k<n;k++) bubble($('#cLiq'), 155+rand(-60,60), rand(4,10));
+        if(t%300===0 && r>2){
+          bubble($('#cTube'), 60, rand(6,10), {bottom:50});
+          this.milk=Math.min(.92,this.milk+.035); $('#cMilk').style.opacity=this.milk;
+          if(this.milk>.45 && !unlocked.has(4)){
+            unlock(4);
+          }
+          if(this.milk>.45){ const m=$('#cLimeMsg'); if(m && !m.dataset.done){ m.dataset.done=1; m.innerHTML=`<div class="ok pop" style="font-size:22px;padding:10px 16px;color:var(--ink)">Το ασβεστόνερο <b>θόλωσε</b> → το αέριο είναι <b>διοξείδιο του άνθρακα (CO<sub>2</sub>)</b>.<div class="eq" style="font-size:24px;margin-top:6px">Ca(OH)<sub>2</sub> + CO<sub>2</sub> → CaCO<sub>3</sub>↓ + H<sub>2</sub>O</div></div>`; } }
+        }
+        if(t>dur) clearInterval(this.timer);
+      },100);
+    },560);
+  }
+};
+carb.init();
+
+/* ===================== ACID RAIN ===================== */
+const rain = {
+  dmg:0, years:0, running:false,
+  init(){
+    const box=$('#drops');
+    for(let i=0;i<46;i++){
+      const d=document.createElement('div');
+      d.style.cssText=`position:absolute;width:3px;height:22px;border-radius:2px;background:rgba(60,110,180,.55);left:${rand(0,515)}px;top:-30px`;
+      d.dataset.dur=rand(600,1000); d.dataset.delay=rand(0,1000);
+      box.appendChild(d);
+    }
+    $('#rainRange').oninput=e=>this.setPh(+e.target.value);
+    $('#rainGo').onclick=()=>this.run();
+    this.setPh(5.6);
+  },
+  setPh(p){
+    this.ph=p; $('#rainPh').textContent=fmt(p);
+    $('#rainKind').textContent = p>=5.6 ? '(κανονική βροχή)' : p>=4.5 ? '(όξινη βροχή)' : '(πολύ όξινη βροχή!)';
+    $('#rainPh').style.color = p>=5.6 ? 'var(--teal)' : 'var(--acid)';
+  },
+  rainOn(on){
+    $$('#drops div').forEach(d=>{
+      if(d._a) d._a.cancel();
+      if(on) d._a=d.animate([{transform:'translateY(0)'},{transform:'translateY(680px)'}],{duration:+d.dataset.dur,delay:+d.dataset.delay,iterations:Infinity});
+    });
+  },
+  run(){
+    if(this.running) return; this.running=true; $('#rainGo').disabled=true; $('#rainRange').disabled=true;
+    this.rainOn(true);
+    const per = 0.0002*Math.pow(10,5.6-this.ph);
+    let y=0; const startY=this.years;
+    const iv=setInterval(()=>{
+      y+=2; this.years=startY+y; this.dmg=Math.min(1,this.dmg+per*2);
+      this.draw();
+      if(y>=100){ clearInterval(iv); this.running=false; $('#rainGo').disabled=false; $('#rainRange').disabled=false; this.rainOn(false);
+        toast(this.ph>=5.6 ? 'Με κανονική βροχή η φθορά είναι πολύ μικρή.' : `Με pH ${fmt(this.ph)} η φθορά είναι ${Math.round(Math.pow(10,5.6-this.ph))}× πιο γρήγορη από την κανονική βροχή!`); }
+    },60);
+  },
+  draw(){
+    $('#yearsLbl').textContent=this.years+' χρόνια';
+    $('#dispMap').setAttribute('scale', (this.dmg*30).toFixed(1));
+    const c0=[243,238,228], c1=[178,166,148];
+    const c=c0.map((v,k)=>Math.round(v+(c1[k]-v)*this.dmg));
+    $('#colG').setAttribute('fill',`rgb(${c})`);
+    $('#dmgBar').style.width=(this.dmg*100)+'%';
+  },
+  reset(){ this.dmg=0; this.years=0; this.draw(); }
+};
+rain.init();
+
+/* ===================== ARRHENIUS (canvas) ===================== */
+const ar = {
+  cv:$('#arCan'), parts:[], water:[], last:0,
+  init(){
+    this.ctx=this.cv.getContext('2d');
+    for(let i=0;i<40;i++) this.water.push({x:rand(90,730),y:rand(170,560),vx:rand(-.6,.6),vy:rand(-.6,.6),a:rand(0,6.28)});
+    requestAnimationFrame(t=>this.loop(t));
+  },
+  add(t){
+    const n = t==='HCl'?3:2;
+    for(let i=0;i<n;i++) this.parts.push({t, x:rand(170,650), y:-30-i*70, vx:0, vy:5, inW:false, age:0});
+  },
+  clear(){ this.parts=[]; this.count(); },
+  count(){
+    $('#arH').textContent=this.parts.filter(p=>p.t==='H').length;
+    $('#arCl').textContent=this.parts.filter(p=>p.t==='Cl').length;
+    $('#arS').textContent=this.parts.filter(p=>p.t==='sugar').length;
+  },
+  loop(ts){
+    const dt=Math.min(50, ts-(this.last||ts)); this.last=ts;
+    if(slides[cur].contains(this.cv)) { this.update(dt); this.draw(); }
+    requestAnimationFrame(t=>this.loop(t));
+  },
+  update(dt){
+    const S=150, L=80, R=740, B=570;
+    const move=(p,sp)=>{ p.vx+=rand(-.25,.25); p.vy+=rand(-.25,.25); const v=Math.hypot(p.vx,p.vy); if(v>sp){p.vx*=sp/v;p.vy*=sp/v;}
+      p.x+=p.vx; p.y+=p.vy; if(p.x<L||p.x>R) p.vx*=-1; if(p.y<S+20||p.y>B) p.vy*=-1; p.x=clamp(p.x,L,R); p.y=clamp(p.y,S+20,B); };
+    this.water.forEach(w=>{ move(w,.7); w.a+=.01; });
+    const add=[];
+    this.parts.forEach(p=>{
+      if(!p.inW){ p.y+=p.vy; if(p.y>S+40){ p.inW=true; p.vy=rand(-1,1); p.vx=rand(-1,1);} return; }
+      p.age+=dt;
+      move(p, p.t==='sugar'?.8:1.6);
+      if(p.t==='HCl' && p.age>650){ p.dead=true;
+        add.push({t:'H',x:p.x+14,y:p.y,vx:2.5,vy:rand(-1,1),inW:true,age:0}, {t:'Cl',x:p.x-6,y:p.y,vx:-2.5,vy:rand(-1,1),inW:true,age:0}); }
+    });
+    if(add.length || this.parts.some(p=>p.dead)){ this.parts=this.parts.filter(p=>!p.dead).concat(add); this.count(); }
+  },
+  circ(x,y,r,fill,txt,tc='#fff',fs=15){ const c=this.ctx; c.beginPath(); c.arc(x,y,r,0,6.283); c.fillStyle=fill; c.fill();
+    if(txt){ c.fillStyle=tc; c.font=`800 ${fs}px Segoe UI, Arial`; c.textAlign='center'; c.textBaseline='middle'; c.fillText(txt,x,y+1); } },
+  draw(){
+    const c=this.ctx; c.clearRect(0,0,820,600);
+    c.fillStyle='#E4F0FC'; c.beginPath(); c.moveTo(60,150); c.lineTo(760,150); c.lineTo(760,550); c.quadraticCurveTo(760,590,720,590); c.lineTo(100,590); c.quadraticCurveTo(60,590,60,550); c.closePath(); c.fill();
+    c.strokeStyle='#8E97AA'; c.lineWidth=8; c.beginPath(); c.moveTo(60,30); c.lineTo(60,550); c.quadraticCurveTo(60,590,100,590); c.lineTo(720,590); c.quadraticCurveTo(760,590,760,550); c.lineTo(760,30); c.stroke();
+    c.fillStyle='#7C8597'; c.font='700 20px Segoe UI, Arial'; c.textAlign='left'; c.fillText('νερό', 80, 178);
+    c.globalAlpha=.4;
+    this.water.forEach(w=>{ this.circ(w.x,w.y,9,'#6FA8DC'); this.circ(w.x+Math.cos(w.a)*11,w.y+Math.sin(w.a)*11,5,'#fff'); this.circ(w.x+Math.cos(w.a+1.8)*11,w.y+Math.sin(w.a+1.8)*11,5,'#fff'); });
+    c.globalAlpha=1;
+    this.parts.forEach(p=>{
+      if(p.t==='HCl'){ this.circ(p.x-6,p.y,20,'#2BA84A','Cl'); this.circ(p.x+18,p.y,12,'#E4572E','H');
+        if(!p.inW){ c.fillStyle='#1E2230'; c.font='800 20px Segoe UI, Arial'; c.textAlign='center'; c.fillText('HCl',p.x+4,p.y-30); } }
+      else if(p.t==='H') this.circ(p.x,p.y,15,'#E4572E','H⁺');
+      else if(p.t==='Cl') this.circ(p.x,p.y,21,'#2BA84A','Cl⁻');
+      else if(p.t==='sugar'){ c.beginPath(); for(let k=0;k<6;k++){ const a=k*Math.PI/3; c.lineTo(p.x+30*Math.cos(a), p.y+30*Math.sin(a)); } c.closePath(); c.fillStyle='#A0703A'; c.fill();
+        c.fillStyle='#fff'; c.font='800 13px Segoe UI, Arial'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('ζάχαρη',p.x,p.y); }
+    });
+  }
+};
+ar.init();
+
+/* ===================== pH SCALE ===================== */
+const UI_COL=['#D7191C','#E8382A','#F05A28','#F7882F','#FBB13C','#F9D648','#CFE14F','#7CC85A','#3DAE6A','#2A9D8F','#2E7EC2','#3B5BB5','#4B3F9E','#5B2C8A','#4A1C6B'];
+function uiColor(p){ const i=clamp(Math.round(p),0,14); return UI_COL[i]; }
+const SUBS=[
+  ['🍽️','Γαστρικό υγρό',1.5],['🍋','Λεμόνι',2],['🥤','Κόλα',2.5],['🥗','Ξίδι',3],['🍊','Πορτοκάλι',3.5],['🍅','Ντομάτα',4.2],
+  ['🌧️','Βροχή',5.6],['🥛','Γάλα',6.6],['💧','Καθαρό νερό',7],['🩸','Αίμα',7.4],['🌊','Θάλασσα',8],['🧁','Μαγειρική σόδα',8.3],
+  ['🧼','Σαπουνόνερο',10],['🧴','Χλωρίνη',11.5],['⚗️','Ασβεστόνερο',12.4],['☠️','Καυστική σόδα',13.5]
+];
+const ph = {
+  v:7,
+  init(){
+    for(let i=0;i<=14;i++){ const s=document.createElement('span'); s.textContent=i; s.style.left=(i/14*100)+'%'; $('#phTicks').appendChild(s); }
+    SUBS.forEach((s,i)=>{ const b=document.createElement('button'); b.className='subchip'; b.textContent=s[0]+' '+s[1];
+      b.style.left=(s[2]/14*100)+'%'; b.style.top=(i%4*46+6)+'px';
+      b.onclick=()=>{ this.set(s[2]); $$('.subchip').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); };
+      $('#phChips').appendChild(b); });
+    const bar=$('#phBar'); let drag=false;
+    const fromEv=e=>{ const r=bar.getBoundingClientRect(); this.set(Math.round(clamp((e.clientX-r.left)/r.width*14,0,14)*10)/10); $$('.subchip').forEach(x=>x.classList.remove('sel')); };
+    bar.addEventListener('pointerdown',e=>{ drag=true; bar.setPointerCapture(e.pointerId); fromEv(e); });
+    bar.addEventListener('pointermove',e=>{ if(drag) fromEv(e); });
+    bar.addEventListener('pointerup',()=>drag=false);
+    this.set(7);
+  },
+  set(v){
+    const ch = Math.round(v)!==Math.round(this.v) || !this.built; this.v=v; this.built=true;
+    $('#phHandle').style.left=(v/14*100)+'%';
+    $('#phVal').textContent=fmt(v);
+    const cat = v<6.95?['Όξινο','#D7191C']: v<=7.05?['Ουδέτερο','#3DAE6A']:['Βασικό','#4B3F9E'];
+    $('#phCat').textContent=cat[0]; $('#phCat').style.color=cat[1];
+    $('#phSw').style.background=uiColor(v);
+    const nH=Math.round(clamp(6+(7-v)*4,1,34)), nOH=Math.round(clamp(6+(v-7)*4,1,34));
+    $('#phCmp').textContent = nH>nOH?'H⁺ > OH⁻': nH<nOH?'OH⁻ > H⁺':'H⁺ = OH⁻';
+    this.dots(nH,nOH);
+  },
+  dots(nH,nOH){
+    const box=$('#phDots'); box.innerHTML='';
+    const W=box.clientWidth||700, H=170;
+    const cells=[]; const cols=Math.floor((W-20)/46), rows=3;
+    for(let r=0;r<rows;r++) for(let c=0;c<cols;c++) cells.push([10+c*46+rand(-3,3), 12+r*52+rand(-3,3)]);
+    cells.sort(()=>Math.random()-.5);
+    const total=Math.min(cells.length,nH+nOH);
+    for(let i=0;i<total;i++){ const isH=i<Math.round(nH*total/(nH+nOH)); const d=document.createElement('div'); d.className='ion '+(isH?'H':'OH'); d.textContent=isH?'H⁺':'OH⁻';
+      d.style.left=cells[i][0]+'px'; d.style.top=cells[i][1]+'px'; box.appendChild(d); }
+  }
+};
+ph.init();
+
+/* ===================== DILUTION ===================== */
+const dil = {
+  seq:[1,2,3,4,5,6,6.8,7.0], dots:[36,26,18,12,8,5,3,2], k:0,
+  reset(){ this.k=0; this.render(); $('#dBtn').disabled=false; },
+  step(){ if(this.k>=this.seq.length-1){ toast('Όσο νερό κι αν προσθέσουμε, το pH μένει ≈ 7'); return; } this.k++; this.render();
+    if(this.k===this.seq.length-1) toast('Το pH έφτασε ≈ 7 και δεν ανεβαίνει άλλο!'); },
+  render(){
+    const p=this.seq[this.k];
+    $('#dMeter').textContent='pH '+fmt(p);
+    const liq=$('#dLiq'); liq.style.background=uiColor(p)+'AA';
+    liq.innerHTML='';
+    for(let i=0;i<this.dots[this.k];i++){ const d=document.createElement('div'); d.className='ion H'; d.textContent='H⁺'; d.style.left=rand(14,260)+'px'; d.style.top=rand(10,240)+'px'; liq.appendChild(d); }
+    $('#dLbl').textContent = this.k===0 ? 'υδροχλωρικό οξύ (πυκνό)' : `αραιωμένο ${this.k} φορ${this.k===1?'ά':'ές'} ×10`;
+    this.graph();
+  },
+  graph(){
+    const g=$('#dGraph'), X0=80, Y0=330, W=780, Hh=290;
+    const x=i=>X0+i*(W/7), y=p=>Y0-p/14*Hh;
+    let s=`<line x1="${X0}" y1="${Y0}" x2="${X0+W}" y2="${Y0}" stroke="#1E2230" stroke-width="3"/><line x1="${X0}" y1="${Y0}" x2="${X0}" y2="${Y0-Hh}" stroke="#1E2230" stroke-width="3"/>`;
+    s+=`<line x1="${X0}" y1="${y(7)}" x2="${X0+W}" y2="${y(7)}" stroke="#3DAE6A" stroke-width="3" stroke-dasharray="10 8"/><text x="${X0+W-6}" y="${y(7)-10}" text-anchor="end" font-size="22" font-weight="800" fill="#3DAE6A">ουδέτερο (pH 7)</text>`;
+    [0,7,14].forEach(p=>s+=`<text x="${X0-14}" y="${y(p)+8}" text-anchor="end" font-size="22" font-weight="700" fill="#5E6474">${p}</text>`);
+    for(let i=0;i<8;i++) s+=`<text x="${x(i)}" y="${Y0+30}" text-anchor="middle" font-size="20" fill="#5E6474">${i}</text>`;
+    s+=`<text x="${X0+W/2}" y="${Y0+50}" text-anchor="middle" font-size="18" font-weight="700" fill="#5E6474">αριθμός αραιώσεων (×10)</text>`;
+    s+=`<text x="22" y="${Y0-Hh/2}" font-size="22" font-weight="800" fill="#5E6474" transform="rotate(-90 22 ${Y0-Hh/2})" text-anchor="middle">pH</text>`;
+    const pts=this.seq.slice(0,this.k+1).map((p,i)=>`${x(i)},${y(p)}`).join(' ');
+    s+=`<polyline points="${pts}" fill="none" stroke="#2E6FD8" stroke-width="5" stroke-linejoin="round"/>`;
+    this.seq.slice(0,this.k+1).forEach((p,i)=>s+=`<circle cx="${x(i)}" cy="${y(p)}" r="11" fill="${uiColor(p)}" stroke="#1E2230" stroke-width="3"/>`);
+    g.innerHTML=s;
+  }
+};
+dil.reset();
+
+/* ===================== SORT GAME ===================== */
+const SORT_ITEMS=[
+  ['🍋','Χυμός λεμονιού',2],['🧼','Σαπουνόνερο',10],['💧','Καθαρό νερό',7],['🥗','Ξίδι',3],['🧴','Χλωρίνη',11.5],
+  ['🥤','Αναψυκτικό κόλα',2.5],['🌊','Θαλασσινό νερό',8],['🍅','Χυμός ντομάτας',4.2],['🍬','Ζάχαρη διαλυμένη σε νερό',7],
+  ['⚗️','Ασβεστόνερο',12.4],['☕','Καφές',5],['🧁','Μαγειρική σόδα σε νερό',8.3]
+];
+const sorter = {
+  order:[], i:-1, ok:0, done:0, answered:false,
+  start(){ this.order=SORT_ITEMS.map((_,k)=>k).sort(()=>Math.random()-.5); this.i=-1; this.ok=0; this.done=0; this.next(); },
+  next(){
+    this.i++; if(this.i>=this.order.length){ this.start(); return; }
+    const it=SORT_ITEMS[this.order[this.i]]; this.answered=false;
+    $('#sEmo').textContent=it[0]; $('#sName').textContent=it[1]; $('#sSw').style.background=uiColor(it[2]); $('#sPh').textContent='pH ≈ '+fmt(it[2], it[2]%1?1:0);
+    $('#sFb').textContent=''; $$('[data-c]').forEach(b=>{ b.disabled=false; b.style.outline='none'; });
+    $('#sortCard').classList.remove('pop'); void $('#sortCard').offsetWidth; $('#sortCard').classList.add('pop');
+  },
+  answer(c){
+    if(this.answered) return; this.answered=true;
+    const p=SORT_ITEMS[this.order[this.i]][2]; const right = p<6.9?'a': p<=7.1?'n':'b';
+    this.done++; if(c===right) this.ok++;
+    $$('[data-c]').forEach(b=>{ b.disabled=true; if(b.dataset.c===right) b.style.outline='6px solid #12998C'; });
+    $('#sFb').innerHTML = c===right ? '<span style="color:var(--teal)">✅ Σωστά!</span>' : `<span style="color:var(--acid)">❌ Όχι ακριβώς: pH ${p<7?'μικρότερο':'μεγαλύτερο'} από 7 → ${right==='a'?'όξινο':'βασικό'}.</span>`;
+    if(right==='n' && c!==right) $('#sFb').innerHTML='<span style="color:var(--acid)">❌ pH = 7 → ουδέτερο.</span>';
+    $('#sScore').textContent=`Σωστά: ${this.ok} / ${this.done}`;
+  }
+};
+$$('[data-c]').forEach(b=>b.onclick=()=>sorter.answer(b.dataset.c));
+sorter.start();
+
+/* ===================== TEAM QUIZ ===================== */
+const QS=[
+  ['Ποιο οξύ υπάρχει στο ξίδι;',['Οξικό οξύ','Κιτρικό οξύ','Θειικό οξύ','Γαλακτικό οξύ'],0],
+  ['Ποιο αέριο βγαίνει όταν ψευδάργυρος (Zn) μπει σε υδροχλωρικό οξύ;',['Υδρογόνο (H₂)','Διοξείδιο του άνθρακα (CO₂)','Οξυγόνο (O₂)','Χλώριο (Cl₂)'],0],
+  ['Ποιο μέταλλο ΔΕΝ αντιδρά με αραιό HCl;',['Χαλκός (Cu)','Μαγνήσιο (Mg)','Ψευδάργυρος (Zn)','Σίδηρος (Fe)'],0],
+  ['Πώς αναγνωρίζουμε το διοξείδιο του άνθρακα (CO₂);',['Θολώνει το ασβεστόνερο','Καίγεται κάνοντας «ποπ»','Μυρίζει έντονα','Αναζωπυρώνει τη φλόγα'],0],
+  ['Ένα διάλυμα έχει pH = 3. Το διάλυμα είναι:',['Όξινο','Ουδέτερο','Βασικό','Δεν μπορούμε να ξέρουμε'],0],
+  ['Κατά Arrhenius, τι δίνουν ΟΛΑ τα οξέα όταν διαλύονται στο νερό;',['Κατιόντα υδρογόνου H⁺','Ανιόντα υδροξειδίου OH⁻','Ανιόντα χλωρίου Cl⁻','Κατιόντα νατρίου Na⁺'],0],
+  ['Αραιώνουμε με νερό ένα διάλυμα οξέος. Το pH του:',['Αυξάνεται και πλησιάζει το 7','Μειώνεται','Γίνεται 14','Μένει ίδιο'],0],
+  ['Γιατί κινδυνεύουν τα μαρμάρινα μνημεία από την όξινη βροχή;',['Το μάρμαρο (CaCO₃) αντιδρά με τα οξέα','Το μάρμαρο λιώνει από τη ζέστη','Η βροχή είναι βασική','Το μάρμαρο είναι μέταλλο'],0],
+  ['Ο ζωμός κόκκινου λάχανου μέσα σε ξίδι γίνεται:',['Κόκκινος / ροζ','Πράσινος','Μπλε','Δεν αλλάζει χρώμα'],0],
+  ['Ποια ουσία έχει το ΜΙΚΡΟΤΕΡΟ pH;',['Χυμός λεμονιού','Γάλα','Θαλασσινό νερό','Χλωρίνη'],0]
+];
+const quiz = {
+  i:0, pts:[0,0], ans:false,
+  start(){ this.i=0; this.pts=[0,0]; $('#qEnd').classList.add('hidden'); $('#qWrap').classList.remove('hidden'); this.show(); this.score(); },
+  team(){ return this.i%2; },
+  show(){
+    const q=QS[this.i]; this.ans=false; const tm=this.team();
+    $('#qNum').textContent=(this.i+1)+' / '+QS.length;
+    $('#tA').classList.toggle('turn',tm===0); $('#tB').classList.toggle('turn',tm===1);
+    $('#qTurn').innerHTML=`Σειρά της <span style="color:${tm?'var(--purple)':'var(--blue)'}">Ομάδας ${tm?'Β':'Α'}</span>`;
+    $('#qText').textContent=q[0]; $('#qFb').textContent='';
+    const order=q[1].map((_,k)=>k).sort(()=>Math.random()-.5);
+    $('#qOpts').innerHTML='';
+    order.forEach((k,j)=>{ const b=document.createElement('button'); b.className='opt'; b.innerHTML=`<b style="color:var(--muted)">${'ΑΒΓΔ'[j]}.</b> ${q[1][k]}`; b.dataset.k=k;
+      b.onclick=()=>this.answer(b,k); $('#qOpts').appendChild(b); });
+    $('#qNext').textContent = this.i===QS.length-1 ? 'Αποτελέσματα 🏆' : 'Επόμενη ερώτηση →';
+  },
+  answer(b,k){
+    if(this.ans) return; this.ans=true; const q=QS[this.i];
+    $$('#qOpts .opt').forEach(o=>{ o.disabled=true; if(+o.dataset.k===q[2]) o.classList.add('right'); });
+    if(k===q[2]){ this.pts[this.team()]++; $('#qFb').innerHTML='<span style="color:var(--teal)">✅ Σωστά! +1 πόντος</span>'; }
+    else { b.classList.add('wrong'); $('#qFb').innerHTML='<span style="color:var(--acid)">❌ Λάθος, η σωστή απάντηση φαίνεται με πράσινο.</span>'; }
+    this.score();
+  },
+  adj(t,d){ this.pts[t]=Math.max(0,this.pts[t]+d); this.score(); },
+  score(){ $('#pA').textContent=this.pts[0]; $('#pB').textContent=this.pts[1]; },
+  next(){
+    if(this.i<QS.length-1){ this.i++; this.show(); return; }
+    $('#qWrap').classList.add('hidden'); $('#qEnd').classList.remove('hidden');
+    $('#tA').classList.remove('turn'); $('#tB').classList.remove('turn');
+    const [a,b]=this.pts;
+    $('#qWinner').textContent = a===b ? `Ισοπαλία ${a} – ${b}! Μπράβο σε όλους!` : `Νικήτρια η Ομάδα ${a>b?'Α':'Β'} (${Math.max(a,b)} – ${Math.min(a,b)})!`;
+    confetti();
+  }
+};
+quiz.start();
+
+function confetti(){
+  const cols=['#E4572E','#12998C','#F2B705','#6A4BC4','#2E6FD8'];
+  for(let i=0;i<90;i++){ const c=document.createElement('div'); c.className='confetti'; c.style.left=rand(0,1600)+'px'; c.style.background=cols[i%5];
+    stage.appendChild(c);
+    c.animate([{transform:`translateY(0) rotate(0)`},{transform:`translate(${rand(-150,150)}px,940px) rotate(${rand(360,1080)}deg)`}],{duration:rand(2200,3800),delay:rand(0,700),easing:'ease-in'}).onfinish=()=>c.remove(); }
+}
+
+/* ===================== SUMMARY ===================== */
+function renderSummary(){
+  const box=$('#sumProps'); box.innerHTML='';
+  [1,2,3,4].forEach(n=>{
+    const d=document.createElement('div'); d.className='prop'+(unlocked.has(n)?' on':'');
+    d.innerHTML=`<div class="ic">${unlocked.has(n)?n:'🔒'}</div><div class="tx">${PROPS[n]}</div>`;
+    d.onclick=()=>{ unlock(n); renderSummary(); };
+    box.appendChild(d);
+  });
+}
+
+go(0);
+</script>
+</body>
+</html>
