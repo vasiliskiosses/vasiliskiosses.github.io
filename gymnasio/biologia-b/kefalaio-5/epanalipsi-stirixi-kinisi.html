@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Επανάληψη – Στήριξη και κίνηση (Βιολογία Β΄ Γυμνασίου)</title>
+<style>
+  :root{
+    --ink:#1d2a36; --muted:#5b6b78; --bg:#f6f3ec; --card:#ffffff; --line:#e2dccf;
+    --navy:#1f4e79; --teal:#1b7f79; --sun:#f2a541; --red:#c8423b; --green:#2e8540;
+    --bone:#f3e9d2; --boneline:#b9a77f;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:"Segoe UI",Arial,"Helvetica Neue",sans-serif;background:var(--bg);color:var(--ink);font-size:22px;line-height:1.4;
+       display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
+  header{display:flex;align-items:center;gap:18px;padding:10px 20px;background:var(--navy);color:#fff;flex-wrap:wrap}
+  header h1{font-size:24px;margin:0;font-weight:700;letter-spacing:.2px}
+  header h1 small{font-weight:400;opacity:.8;font-size:18px}
+  .score{margin-left:auto;display:flex;gap:14px}
+  .team{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border-radius:12px;padding:4px 8px}
+  .team .name{font-weight:700;outline:none;min-width:60px;padding:2px 4px;border-radius:6px}
+  .team .name:focus{background:rgba(255,255,255,.2)}
+  .team .pts{font-size:30px;font-weight:800;min-width:42px;text-align:center}
+  .team button{width:40px;height:40px;border-radius:10px;border:0;font-size:24px;font-weight:700;cursor:pointer;background:#fff;color:var(--navy)}
+  .team.b{box-shadow:inset 0 0 0 2px var(--sun)} .team.a{box-shadow:inset 0 0 0 2px #7fd1c9}
+  nav{display:flex;gap:6px;padding:10px 16px 0;background:var(--bg);flex-wrap:wrap;border-bottom:2px solid var(--line)}
+  nav button{font:inherit;font-size:19px;padding:10px 16px;border:2px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;background:#ece6d8;color:var(--ink);cursor:pointer}
+  nav button.on{background:var(--card);border-color:var(--line);font-weight:700;color:var(--navy);position:relative;top:2px}
+  nav button .n{display:inline-block;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:15px;line-height:26px;text-align:center;margin-right:6px}
+  main{flex:1;overflow:auto;background:var(--card);padding:22px 28px 30px}
+  section{display:none;max-width:1500px;margin:0 auto} section.on{display:block}
+  h2{font-size:34px;margin:0 0 6px;color:var(--navy)}
+  .lead{color:var(--muted);margin:0 0 18px;font-size:21px}
+  button.big{font:inherit;font-weight:700;padding:12px 22px;border-radius:14px;border:0;cursor:pointer;background:var(--navy);color:#fff;font-size:22px}
+  button.big.alt{background:#e9eef4;color:var(--navy)}
+  button.big:active{transform:scale(.97)}
+
+  /* 1. Χάρτης */
+  .map{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+  .mcard.wide{grid-column:1 / -1;min-height:150px}
+  .mcard{border:3px solid var(--line);border-radius:18px;padding:16px 20px;cursor:pointer;min-height:200px;position:relative;background:#fffdf8}
+  .mcard .tag{font-weight:800;color:#fff;background:var(--teal);display:inline-block;border-radius:8px;padding:2px 10px;font-size:18px}
+  .mcard h3{margin:8px 0 6px;font-size:28px}
+  .mcard .q{color:var(--muted);font-style:italic}
+  .mcard ul{margin:6px 0 0;padding-left:24px;display:none} .mcard li{margin:4px 0}
+  .mcard.open ul{display:block} .mcard.open .q{display:none}
+  .mcard .hint{position:absolute;right:14px;bottom:10px;font-size:16px;color:var(--muted)}
+  .mcard.open .hint{display:none}
+  b.k{color:var(--navy)}
+
+  /* 2. Κάρτες */
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .flip{perspective:900px;height:160px;cursor:pointer}
+  .flip .in{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+  .flip.on .in{transform:rotateY(180deg)}
+  .flip .f,.flip .bk{position:absolute;inset:0;border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 14px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .flip .f{background:var(--navy);color:#fff;font-weight:800;font-size:25px}
+  .flip .bk{background:#fff7e6;border:3px solid var(--sun);transform:rotateY(180deg);font-size:21px;line-height:1.3}
+  .tools{display:flex;gap:10px;margin:0 0 14px;flex-wrap:wrap;align-items:center}
+
+  /* 3. Ταξινόμηση */
+  .pool{display:flex;flex-wrap:wrap;gap:10px;min-height:70px;padding:12px;border:3px dashed var(--line);border-radius:16px;margin-bottom:16px}
+  .chip{font:inherit;font-size:22px;padding:8px 14px;border-radius:30px;border:3px solid #cfd8e0;background:#fff;cursor:pointer}
+  .chip.sel{border-color:var(--sun);background:#fff4dc;transform:scale(1.06)}
+  .chip.ok{border-color:var(--green);background:#e7f5ea;cursor:default}
+  .chip.bad{animation:shake .4s;border-color:var(--red)}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .bins{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .bin{border:3px solid var(--line);border-radius:18px;padding:12px;min-height:250px;cursor:pointer;background:#fbfaf6}
+  .bin h3{margin:0 0 4px;font-size:26px} .bin p{margin:0 0 10px;color:var(--muted);font-size:18px}
+  .bin .got{display:flex;flex-wrap:wrap;gap:8px}
+  .bin.hot{border-color:var(--sun);background:#fffaf0}
+  .msg{font-size:24px;font-weight:700;min-height:36px;margin:10px 0}
+  .msg.ok{color:var(--green)} .msg.bad{color:var(--red)}
+
+  /* 4. Χέρι */
+  .arm{display:grid;grid-template-columns:minmax(380px,520px) 1fr;gap:26px;align-items:start}
+  .armbox{background:#f4f8fb;border-radius:20px;padding:6px}
+  svg text{font-family:"Segoe UI",Arial,sans-serif;paint-order:stroke;stroke:#f4f8fb;stroke-width:5px;stroke-linejoin:round}
+  .muscle{cursor:pointer}
+  .state{font-size:26px;font-weight:700;margin:6px 0 14px;min-height:72px}
+  .rule{background:#fff4dc;border-left:8px solid var(--sun);padding:12px 16px;border-radius:10px;margin:14px 0}
+  .btnrow{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}
+  .challenge{margin-top:16px;padding:14px 16px;border:3px solid var(--teal);border-radius:16px}
+  .challenge .act{font-size:28px;font-weight:800;color:var(--teal)}
+
+  /* 5. Σ/Λ + 6. Τραυματισμοί */
+  .quiz{max-width:1100px;margin:0 auto;text-align:center}
+  .counter{color:var(--muted);font-size:20px}
+  .stmt{font-size:40px;font-weight:700;margin:26px auto 28px;min-height:120px;display:flex;align-items:center;justify-content:center;line-height:1.25}
+  .answers{display:flex;gap:22px;justify-content:center;flex-wrap:wrap}
+  .ans{font:inherit;font-size:32px;font-weight:800;padding:18px 40px;border-radius:18px;border:4px solid transparent;cursor:pointer;min-width:240px}
+  .ans.s{background:#e7f5ea;color:var(--green);border-color:#bfe3c7} .ans.l{background:#fbe9e7;color:var(--red);border-color:#f1c6c1}
+  .ans.n{background:#eef3f8;color:var(--navy);border-color:#cddbe8;min-width:220px;font-size:28px}
+  .ans.right{outline:6px solid var(--green)} .ans.wrong{opacity:.45}
+  .explain{font-size:26px;margin:22px auto 10px;min-height:44px;max-width:950px}
+  .explain .v{font-weight:800}
+  .next{margin-top:10px}
+  .scen{font-size:34px;font-weight:600;margin:26px auto;min-height:130px;max-width:1000px;display:flex;align-items:center;justify-content:center;line-height:1.3}
+  .inj{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:0 0 20px}
+  .inj div{border-radius:14px;padding:10px 14px;background:#f4f8fb;font-size:19px;text-align:left}
+  .inj b{font-size:22px;color:var(--navy)}
+
+  /* 7. Τετράδιο */
+  .note{columns:2;column-gap:40px}
+  .note p{break-inside:avoid;margin:0 0 14px;font-size:23px}
+  .note .num{display:inline-block;width:42px;color:var(--teal);font-weight:800}
+  .blank{display:inline-block;min-width:150px;border-bottom:3px solid var(--navy);text-align:center;color:transparent;cursor:pointer;padding:0 6px;border-radius:4px 4px 0 0}
+  .blank.on{color:var(--navy);font-weight:800;background:#fff4dc}
+  .plan{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
+  .plan div{background:#eef6f5;border-radius:16px;padding:12px 16px;font-size:20px}
+  .plan b{display:block;font-size:30px;color:var(--teal)}
+  details.teacher{margin-top:24px;color:var(--muted);font-size:18px}
+  details.teacher summary{cursor:pointer}
+  @media (max-width:1100px){.cards{grid-template-columns:repeat(3,1fr)}.map{grid-template-columns:1fr}.arm{grid-template-columns:1fr}.note{columns:1}.plan{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Στήριξη και κίνηση <small>• Επανάληψη Βιολογίας Β΄ Γυμνασίου</small></h1>
+  <div class="score">
+    <div class="team a"><span class="name" contenteditable="true" spellcheck="false">Ομάδα Α</span><button data-t="0" data-d="-1">−</button><span class="pts" id="p0">0</span><button data-t="0" data-d="1">+</button></div>
+    <div class="team b"><span class="name" contenteditable="true" spellcheck="false">Ομάδα Β</span><button data-t="1" data-d="-1">−</button><span class="pts" id="p1">0</span><button data-t="1" data-d="1">+</button></div>
+  </div>
+</header>
+<nav id="nav">
+  <button data-s="s1" class="on"><span class="n">1</span>Ο χάρτης</button>
+  <button data-s="s2"><span class="n">2</span>Λέξεις-κλειδιά</button>
+  <button data-s="s3"><span class="n">3</span>Ποιος σκελετός;</button>
+  <button data-s="s4"><span class="n">4</span>Το χέρι</button>
+  <button data-s="s5"><span class="n">5</span>Σωστό ή Λάθος</button>
+  <button data-s="s6"><span class="n">6</span>Τι έπαθε;</button>
+  <button data-s="s7"><span class="n">7</span>Στο τετράδιο</button>
+</nav>
+<main>
+
+<!-- 1 -->
+<section id="s1" class="on">
+  <h2>Ο χάρτης του κεφαλαίου</h2>
+  <p class="lead">Πριν ανοίξει κάθε κάρτα: «Τι θυμάστε;» Μετά πατήστε την κάρτα για να δείτε τα βασικά.</p>
+  <div class="map">
+    <div class="mcard"><span class="tag">1</span><h3>Κίνηση ή μετακίνηση;</h3>
+      <div class="q">Κινείται κάθε οργανισμός; Μετακινείται κάθε οργανισμός; Ποια ζώα μένουν σε ένα σημείο;</div>
+      <ul><li><b class="k">Κίνηση</b> = κουνάω ένα μέρος του σώματος (η ύδρα κουνάει τα πλοκάμια της).</li>
+          <li><b class="k">Μετακίνηση</b> = αλλάζω θέση, πάω από τόπο σε τόπο.</li>
+          <li>Σφουγγάρια, κοράλλια, στρείδια <u>δεν</u> μετακινούνται: το νερό τους φέρνει την τροφή.</li></ul>
+      <span class="hint">πάτα για να ανοίξει ▸</span></div>
+    <div class="mcard"><span class="tag">2</span><h3>Η στήριξη στα φυτά</h3>
+      <div class="q">Τα φυτά δεν έχουν κόκαλα. Τι τα κρατάει όρθια;</div>
+      <ul><li><b class="k">Ρίζα</b>: στερεώνει το φυτό στο έδαφος. <b class="k">Βλαστός</b>: κρατά ψηλά τα φύλλα.</li>
+          <li>Το <b class="k">ξύλωμα</b> κάνει δύο δουλειές: μεταφέρει νερό ΚΑΙ στηρίζει (σκληρά τοιχώματα).</li>
+          <li>Στα δέντρα, το ξύλωμα είναι το μεγαλύτερο μέρος του ξύλου.</li></ul>
+      <span class="hint">πάτα για να ανοίξει ▸</span></div>
+    <div class="mcard"><span class="tag">3</span><h3>Οι 3 σκελετοί των ζώων</h3>
+      <div class="q">Μπορείτε να πείτε και τους τρεις; Ένα ζώο για τον καθένα!</div>
+      <ul><li><b class="k">Υδροστατικός</b>: υγρό μέσα στο σώμα (γαιοσκώληκας, ύδρα).</li>
+          <li><b class="k">Εξωσκελετός</b>: «πανοπλία» απ’ έξω, κρατά την υγρασία, αλλάζει με την <b class="k">έκδυση</b> (έντομα, καβούρια, αράχνες).</li>
+          <li><b class="k">Ενδοσκελετός</b>: μέσα στο σώμα, με σπονδυλική στήλη (σπονδυλωτά).</li></ul>
+      <span class="hint">πάτα για να ανοίξει ▸</span></div>
+    <div class="mcard"><span class="tag">4</span><h3>Οι μύες</h3>
+      <div class="q">Ποια είναι τα τρία είδη μυών; Ποιοι κινούνται με τη θέλησή μας;</div>
+      <ul><li><b class="k">Σκελετικοί</b>: κινούν τα οστά – <b class="k">εκούσιοι</b>.</li>
+          <li><b class="k">Λείοι</b> (στομάχι, έντερο) και <b class="k">καρδιακός</b> (καρδιά) – <b class="k">ακούσιοι</b>.</li>
+          <li><b class="k">Σύσπαση</b>: ο μυς κονταίνει. <b class="k">Χαλάρωση</b>: ο μυς μακραίνει. Δουλεύουν σε ζευγάρια.</li></ul>
+      <span class="hint">πάτα για να ανοίξει ▸</span></div>
+    <div class="mcard wide"><span class="tag">5</span><h3>Μυοσκελετικό σύστημα και υγεία</h3>
+      <div class="q">Ποιους τραυματισμούς ξέρετε; Ποια η διαφορά τους;</div>
+      <ul><li><b class="k">Κάταγμα</b>: σπάει ή ραγίζει οστό. &nbsp; <b class="k">Εξάρθρωση</b>: το οστό βγαίνει από τη θέση του στην άρθρωση. &nbsp; <b class="k">Διάστρεμμα</b>: τραυματίζονται οι σύνδεσμοι («στραμπούληγμα»).</li></ul>
+      <span class="hint">πάτα για να ανοίξει ▸</span></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+  <h2>16 λέξεις-κλειδιά</h2>
+  <p class="lead">Ένας μαθητής διαλέγει κάρτα και λέει τι σημαίνει. Μετά τη γυρίζουμε. Σωστή εξήγηση = πόντος για την ομάδα!</p>
+  <div class="tools"><button class="big alt" id="flipAll">Γύρισε όλες</button><button class="big alt" id="flipNone">Κλείσε όλες</button></div>
+  <div class="cards" id="cards"></div>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+  <h2>Ποιος σκελετός;</h2>
+  <p class="lead">Πάτα ένα ζώο και μετά το σωστό κουτί.</p>
+  <div class="pool" id="pool"></div>
+  <div class="msg" id="sortMsg"></div>
+  <div class="bins">
+    <div class="bin" data-k="h"><h3>💧 Υδροστατικός</h3><p>υγρό μέσα στο σώμα</p><div class="got"></div></div>
+    <div class="bin" data-k="x"><h3>🛡️ Εξωσκελετός</h3><p>σκληρό περίβλημα απ’ έξω</p><div class="got"></div></div>
+    <div class="bin" data-k="n"><h3>🦴 Ενδοσκελετός</h3><p>μέσα, με σπονδυλική στήλη</p><div class="got"></div></div>
+  </div>
+  <div class="tools" style="margin-top:14px"><button class="big alt" id="sortReset">Από την αρχή</button></div>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+  <h2>Οι μύες δουλεύουν σε ζευγάρια</h2>
+  <p class="lead">Σχηματικό χέρι. Πάτα τα κουμπιά και δες ποιος μυς συσπάται (κονταίνει και φουσκώνει).</p>
+  <div class="arm">
+    <div class="armbox">
+      <svg id="armsvg" viewBox="20 0 400 520" width="100%" aria-label="Σχηματικό χέρι με δικέφαλο και τρικέφαλο">
+        <circle cx="200" cy="62" r="30" fill="#e8dcc0" stroke="#b9a77f" stroke-width="3"/>
+        <text x="200" y="24" text-anchor="middle" font-size="17" fill="#5b6b78">ώμος</text>
+        <rect x="187" y="62" width="26" height="222" rx="13" fill="#f3e9d2" stroke="#b9a77f" stroke-width="3"/>
+        <g id="forearm"><rect x="187" y="270" width="26" height="200" rx="13" fill="#f3e9d2" stroke="#b9a77f" stroke-width="3"/>
+          <circle cx="200" cy="482" r="26" fill="#f6d7c3" stroke="#c99a82" stroke-width="3"/></g>
+        <circle cx="200" cy="280" r="15" fill="#fff" stroke="#1b7f79" stroke-width="4"/>
+        <path id="triT" stroke="#8a8a8a" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path id="bicT" stroke="#8a8a8a" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path id="tri" class="muscle" data-m="tri" stroke="#7a2a24" stroke-width="2"/>
+        <path id="bic" class="muscle" data-m="bic" stroke="#7a2a24" stroke-width="2"/>
+        <text id="lbBic" font-size="20" font-weight="700" fill="#1d2a36">Δικέφαλος</text>
+        <text id="lbTri" font-size="20" font-weight="700" fill="#1d2a36" text-anchor="end">Τρικέφαλος</text>
+        <text x="178" y="312" font-size="17" fill="#1b7f79" font-weight="700" text-anchor="end" id="lbElb"><tspan x="178">αγκώνας</tspan><tspan x="178" dy="20" font-weight="400">(κινητή άρθρωση)</tspan></text>
+        <text x="200" y="185" font-size="15" fill="#7a6a45" text-anchor="middle" transform="rotate(-90 200 185)">βραχιόνιο</text>
+        
+      </svg>
+    </div>
+    <div>
+      <div class="btnrow"><button class="big" id="bFlex">💪 Λύγισε το χέρι</button><button class="big" id="bExt" style="background:var(--teal)">↓ Άπλωσε το χέρι</button></div>
+      <div class="state" id="armState">Το χέρι είναι απλωμένο: ο <b>τρικέφαλος</b> είναι συσπασμένος, ο <b>δικέφαλος</b> χαλαρός.</div>
+      <div class="rule"><b>Κανόνας:</b> Ένας μυς μόνο <b>τραβάει</b> (συσπάται), δεν μπορεί να σπρώξει. Γι’ αυτό χρειάζονται δύο μύες που κάνουν αντίθετες κινήσεις.</div>
+      <div class="rule" style="border-color:var(--teal);background:#eef6f5"><b>Σύσπαση</b> = ο μυς κονταίνει και φουσκώνει. &nbsp; <b>Χαλάρωση</b> = ο μυς μακραίνει και λεπταίνει.<br>Ο δικέφαλος και ο τρικέφαλος είναι <b>σκελετικοί</b> μύες: κινούνται με τη θέλησή μας (<b>εκούσιοι</b>).</div>
+      <div class="challenge">
+        <div>🎯 Πρόκληση: ποιος μυς συσπάται όταν…</div>
+        <div class="act" id="chAct">…πατήστε «Νέα πρόκληση»</div>
+        <div class="msg" id="chMsg">Πατήστε πάνω στον μυ στο σχήμα!</div>
+        <button class="big alt" id="chNew">Νέα πρόκληση</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+  <div class="quiz">
+    <h2>Σωστό ή Λάθος;</h2>
+    <div class="counter" id="tfCount"></div>
+    <div class="stmt" id="tfStmt"></div>
+    <div class="answers"><button class="ans s" data-a="Σ">✔ ΣΩΣΤΟ</button><button class="ans l" data-a="Λ">✘ ΛΑΘΟΣ</button></div>
+    <div class="explain" id="tfExp"></div>
+    <button class="big next" id="tfNext">Επόμενη ▸</button>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+  <div class="quiz">
+    <h2>Τι έπαθε;</h2>
+    <div class="inj">
+      <div><b>Κάταγμα</b><br>σπάει ή ραγίζει ένα οστό</div>
+      <div><b>Εξάρθρωση</b><br>το οστό «βγαίνει» από τη θέση του στην άρθρωση</div>
+      <div><b>Διάστρεμμα</b><br>τραυματίζονται (τεντώνονται) οι σύνδεσμοι – «στραμπούληγμα»</div>
+    </div>
+    <div class="counter" id="inCount"></div>
+    <div class="scen" id="inScen"></div>
+    <div class="answers" id="inAns"></div>
+    <div class="explain" id="inExp"></div>
+    <button class="big next" id="inNext">Επόμενο ▸</button>
+  </div>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+  <h2>Γράφω στο τετράδιο – η σύνοψη του κεφαλαίου</h2>
+  <p class="lead">Αντιγράψτε τις προτάσεις και συμπληρώστε τα κενά. Μετά πατάμε κάθε κενό για να ελέγξουμε. Αυτή η σελίδα είναι το διάβασμά σας για το διαγώνισμα!</p>
+  <div class="tools"><button class="big alt" id="showAll">Δείξε όλα τα κενά</button><button class="big alt" id="hideAll">Κρύψε όλα</button></div>
+  <div class="note" id="note"></div>
+  <h2 style="margin-top:26px;font-size:28px">Πώς διαβάζω στο σπίτι (30 λεπτά)</h2>
+  <div class="plan">
+    <div><b>10΄</b>Διαβάζω δυνατά τη σύνοψη από το τετράδιο, μία ενότητα κάθε φορά.</div>
+    <div><b>5΄</b>Κλείνω το τετράδιο και ζωγραφίζω: τους 3 σκελετούς με ένα ζώο + το χέρι με τους 2 μύες.</div>
+    <div><b>10΄</b>Σκεπάζω τις απαντήσεις και ξαναγράφω τις προτάσεις με τα κενά. Διορθώνω με άλλο χρώμα.</div>
+    <div><b>5΄</b>Εξηγώ σε κάποιον (ή στον καθρέφτη!) τα 3 είδη μυών και τους 3 τραυματισμούς.</div>
+  </div>
+  <details class="teacher"><summary>Για τον/την εκπαιδευτικό: προτεινόμενη ροή της ώρας</summary>
+    <p>1 Χάρτης (6΄) → 2 Λέξεις-κλειδιά (7΄) → 3 Ποιος σκελετός; (5΄) → 4 Το χέρι (5΄) → 5 Σωστό/Λάθος (8΄) → 6 Τι έπαθε; (4΄) → 7 Στο τετράδιο (10΄).
+    Οι «ομάδες» μπορεί να είναι απλώς οι δύο μισές της τάξης (δεξιά/αριστερά): ο καθένας απαντά από τη θέση του, χωρίς αλλαγή θέσεων. Τα ονόματα των ομάδων αλλάζουν αν πατήσετε πάνω τους.</p>
+  </details>
+</section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  /* tabs */
+  $$('#nav button').forEach(b => b.addEventListener('click', () => {
+    $$('#nav button').forEach(x => x.classList.toggle('on', x === b));
+    $$('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.s));
+    $('main').scrollTop = 0;
+  }));
+
+  /* score */
+  const pts = [0, 0];
+  $$('.team button').forEach(b => b.addEventListener('click', () => {
+    const t = +b.dataset.t; pts[t] = Math.max(0, pts[t] + (+b.dataset.d)); $('#p' + t).textContent = pts[t];
+  }));
+  $$('.team .name').forEach(n => n.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); n.blur(); } }));
+
+  /* 1 map */
+  $$('.mcard').forEach(c => c.addEventListener('click', () => c.classList.toggle('open')));
+
+  /* 2 cards */
+  const TERMS = [
+    ['Κίνηση', 'Κουνάω ένα μέρος του σώματος χωρίς να αλλάξω θέση (π.χ. η ύδρα).'],
+    ['Μετακίνηση', 'Αλλάζω θέση – πάω από τόπο σε τόπο.'],
+    ['Ρίζα & βλαστός', 'Η ρίζα στερεώνει το φυτό στο έδαφος· ο βλαστός κρατά ψηλά τα φύλλα.'],
+    ['Ξύλωμα', 'Μεταφέρει νερό στο φυτό ΚΑΙ το στηρίζει (έχει σκληρά τοιχώματα).'],
+    ['Υδροστατικός σκελετός', 'Υγρό μέσα στο σώμα στηρίζει – γαιοσκώληκας, ύδρα.'],
+    ['Εξωσκελετός', 'Σκληρή «πανοπλία» απ’ έξω, κρατά την υγρασία – έντομα, καβούρια, αράχνες.'],
+    ['Έκδυση', 'Το αρθρόποδο βγάζει τον παλιό εξωσκελετό του για να μεγαλώσει.'],
+    ['Ενδοσκελετός', 'Σκελετός μέσα στο σώμα, με σπονδυλική στήλη – σπονδυλωτά.'],
+    ['Σκελετικοί μύες', 'Κινούν τα οστά. Εκούσιοι: κινούνται όταν το θέλουμε.'],
+    ['Λείοι μύες', 'Στα τοιχώματα του στομαχιού και του εντέρου. Ακούσιοι.'],
+    ['Καρδιακός μυς', 'Ο μυς της καρδιάς. Ακούσιος – δουλεύει μόνος του.'],
+    ['Σύσπαση', 'Ο μυς κονταίνει και φουσκώνει – τραβάει το οστό.'],
+    ['Χαλάρωση', 'Ο μυς μακραίνει και λεπταίνει.'],
+    ['Κάταγμα', 'Σπάει ή ραγίζει ένα οστό.'],
+    ['Εξάρθρωση', 'Το οστό βγαίνει από τη θέση του στην άρθρωση («βγήκε ο ώμος»).'],
+    ['Διάστρεμμα', 'Τραυματίζονται (τεντώνονται) οι σύνδεσμοι μιας άρθρωσης – «στραμπούληγμα».'],
+  ];
+  const cardsEl = $('#cards');
+  TERMS.forEach(([a, b]) => {
+    const d = document.createElement('div'); d.className = 'flip';
+    d.innerHTML = '<div class="in"><div class="f"></div><div class="bk"></div></div>';
+    $('.f', d).textContent = a; $('.bk', d).textContent = b;
+    d.addEventListener('click', () => d.classList.toggle('on'));
+    cardsEl.appendChild(d);
+  });
+  $('#flipAll').onclick = () => $$('.flip').forEach(f => f.classList.add('on'));
+  $('#flipNone').onclick = () => $$('.flip').forEach(f => f.classList.remove('on'));
+
+  /* 3 sort */
+  const ANIMALS = [['🐝 Μέλισσα','x'],['🐈 Γάτα','n'],['🪱 Γαιοσκώληκας','h'],['🦀 Καβούρι','x'],['🐟 Ψάρι','n'],['💧 Ύδρα','h'],
+                   ['🕷️ Αράχνη','x'],['🐦 Σπουργίτι','n'],['🐸 Βάτραχος','n'],['🐜 Μυρμήγκι','x'],['🧍 Άνθρωπος','n'],['🦋 Πεταλούδα','x']];
+  const WHY = { h: 'έχει υγρό μέσα στο σώμα που το στηρίζει.', x: 'είναι αρθρόποδο – έχει σκληρό περίβλημα απ’ έξω.', n: 'είναι σπονδυλωτό – έχει σπονδυλική στήλη.' };
+  let selChip = null;
+  function buildSort() {
+    selChip = null; $('#pool').innerHTML = ''; $$('.bin .got').forEach(g => g.innerHTML = ''); $('#sortMsg').textContent = ''; $('#sortMsg').className = 'msg';
+    shuffle(ANIMALS).forEach(([name, k]) => {
+      const c = document.createElement('button'); c.className = 'chip'; c.textContent = name; c.dataset.k = k;
+      c.onclick = () => { if (c.classList.contains('ok')) return; $$('.chip').forEach(x => x.classList.remove('sel')); selChip = c; c.classList.add('sel'); $$('.bin').forEach(b => b.classList.add('hot')); };
+      $('#pool').appendChild(c);
+    });
+  }
+  $$('.bin').forEach(bin => bin.addEventListener('click', () => {
+    if (!selChip) return;
+    const m = $('#sortMsg'), nm = selChip.textContent.replace(/^\S+\s/, '');
+    if (selChip.dataset.k === bin.dataset.k) {
+      selChip.classList.remove('sel'); selChip.classList.add('ok'); $('.got', bin).appendChild(selChip);
+      m.className = 'msg ok'; m.textContent = '✔ Σωστά! ' + nm + ': ' + WHY[bin.dataset.k];
+      if (!$('#pool').children.length) m.textContent += '  🎉 Τα βάλατε όλα!';
+    } else {
+      const c = selChip; c.classList.remove('bad'); void c.offsetWidth; c.classList.add('bad');
+      m.className = 'msg bad'; m.textContent = '✘ Όχι εκεί… Σκεφτείτε: έχει σπονδυλική στήλη; έχει σκληρό περίβλημα;';
+    }
+    selChip = null; $$('.bin').forEach(b => b.classList.remove('hot')); $$('.chip').forEach(x => x.classList.remove('sel'));
+  }));
+  $('#sortReset').onclick = buildSort; buildSort();
+
+  /* 4 arm */
+  const E = { x: 200, y: 280 };
+  const rot = (lx, ly, deg) => { const t = deg * Math.PI / 180; return { x: E.x + lx * Math.cos(t) - ly * Math.sin(t), y: E.y + lx * Math.sin(t) + ly * Math.cos(t) }; };
+  let c = 0, anim = null;
+  const mix = (a, b, t) => Math.round(a + (b - a) * t);
+  const col = t => `rgb(${mix(226, 200, t)},${mix(150, 55, t)},${mix(140, 48, t)})`;
+  function lens(x1, y1, x2, y2, w, side) {
+    const mx = (x1 + x2) / 2 + side * w, my = (y1 + y2) / 2;
+    return `M${x1},${y1} Q${mx},${my - 10} ${x2},${y2} Q${(x1 + x2) / 2 + side * 6},${my} ${x1},${y1}Z`;
+  }
+  function draw() {
+    const a = -135 * c;
+    $('#forearm').setAttribute('transform', `rotate(${a} ${E.x} ${E.y})`);
+    // biceps (front/right)
+    const bEnd = { x: 218, y: 232 - 40 * c }, P = rot(13, 38, a);
+    $('#bic').setAttribute('d', lens(214, 96, bEnd.x, bEnd.y, 34 + 40 * c, 1)); $('#bic').setAttribute('fill', col(c));
+    $('#bicT').setAttribute('d', `M${bEnd.x},${bEnd.y} L${P.x.toFixed(1)},${P.y.toFixed(1)}`);
+    // triceps (back/left)
+    const t = 1 - c, tEnd = { x: 182, y: 250 - 30 * t }, Q = rot(-13, -10, a);
+    $('#tri').setAttribute('d', lens(186, 96, tEnd.x, tEnd.y, 34 + 40 * t, -1)); $('#tri').setAttribute('fill', col(t));
+    $('#triT').setAttribute('d', `M${tEnd.x},${tEnd.y} L${Q.x.toFixed(1)},${Q.y.toFixed(1)}`);
+    $('#lbBic').setAttribute('x', 236); $('#lbBic').setAttribute('y', 98);
+    $('#lbTri').setAttribute('x', 166); $('#lbTri').setAttribute('y', 98);
+   
+  }
+  function go(target, done) {
+    cancelAnimationFrame(anim); const c0 = c, t0 = performance.now();
+    const step = now => { const k = Math.min(1, (now - t0) / 800), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      c = c0 + (target - c0) * e; draw(); if (k < 1) anim = requestAnimationFrame(step); else if (done) done(); };
+    anim = requestAnimationFrame(step);
+  }
+  const ST = {
+    1: 'Το χέρι <b>λυγίζει</b>: ο <b>δικέφαλος συσπάται</b> (κονταίνει, φουσκώνει) και ο <b>τρικέφαλος χαλαρώνει</b>.',
+    0: 'Το χέρι <b>απλώνει</b>: ο <b>τρικέφαλος συσπάται</b> και ο <b>δικέφαλος χαλαρώνει</b>.'
+  };
+  $('#bFlex').onclick = () => { go(1); $('#armState').innerHTML = ST[1]; };
+  $('#bExt').onclick = () => { go(0); $('#armState').innerHTML = ST[0]; };
+  const CH = [['…σηκώνω την τσάντα μου ως τον ώμο;', 'bic', 1], ['…τρώω με το πιρούνι (φέρνω το χέρι στο στόμα);', 'bic', 1],
+              ['…κάνω «σπρώξιμο» προς τα κάτω για να σηκωθώ από την καρέκλα;', 'tri', 0], ['…απλώνω το χέρι για να πετάξω την μπάλα στο μπάσκετ;', 'tri', 0],
+              ['…σηκώνω το κινητό για να μιλήσω;', 'bic', 1], ['…απλώνω το χέρι για να πιάσω κάτι μακριά μου;', 'tri', 0]];
+  let ch = null, chOrder = [], chI = 0;
+  $('#chNew').onclick = () => {
+    if (!chOrder.length || chI >= chOrder.length) { chOrder = shuffle(CH); chI = 0; }
+    ch = chOrder[chI++]; $('#chAct').textContent = ch[0]; $('#chMsg').className = 'msg'; $('#chMsg').textContent = 'Πατήστε πάνω στον μυ στο σχήμα!';
+  };
+  $$('.muscle').forEach(m => m.addEventListener('click', () => {
+    if (!ch) { $('#chMsg').textContent = 'Πατήστε πρώτα «Νέα πρόκληση».'; return; }
+    const ok = m.dataset.m === ch[1], name = ch[1] === 'bic' ? 'ο δικέφαλος' : 'ο τρικέφαλος';
+    $('#chMsg').className = 'msg ' + (ok ? 'ok' : 'bad');
+    $('#chMsg').textContent = ok ? '✔ Σωστά! Συσπάται ' + name + '.' : '✘ Όχι… συσπάται ' + name + '. Δείτε το σχήμα!';
+    go(ch[2]); $('#armState').innerHTML = ST[ch[2]];
+  }));
+  draw();
+
+  /* 5 true/false */
+  const TF = [
+    ['Η ύδρα κινείται, αλλά δεν μετακινείται.', 'Σ', 'Κουνάει τα πλοκάμια της, αλλά μένει στερεωμένη.'],
+    ['Τα κοράλλια μετακινούνται για να βρουν τροφή.', 'Λ', 'Μένουν στερεωμένα· τα ρεύματα του νερού τους φέρνουν την τροφή.'],
+    ['Τα φυτά δεν χρειάζονται στήριξη, γιατί δεν μετακινούνται.', 'Λ', 'Χρειάζονται: η ρίζα τα στερεώνει και ο βλαστός κρατά ψηλά τα φύλλα.'],
+    ['Η ρίζα στερεώνει το φυτό στο έδαφος.', 'Σ', ''],
+    ['Το ξύλωμα βοηθά στη στήριξη του φυτού.', 'Σ', 'Μεταφέρει νερό και, επειδή έχει σκληρά τοιχώματα, στηρίζει.'],
+    ['Τα έντομα έχουν ενδοσκελετό.', 'Λ', 'Τα έντομα είναι αρθρόποδα: έχουν εξωσκελετό.'],
+    ['Με την έκδυση, ένα αρθρόποδο αλλάζει τον εξωσκελετό του για να μεγαλώσει.', 'Σ', ''],
+    ['Ο γαιοσκώληκας έχει υδροστατικό σκελετό.', 'Σ', ''],
+    ['Ο σκύλος έχει ενδοσκελετό με σπονδυλική στήλη.', 'Σ', 'Είναι σπονδυλωτό.'],
+    ['Οι μύες του εντέρου είναι σκελετικοί.', 'Λ', 'Είναι λείοι μύες – ακούσιοι.'],
+    ['Η καρδιά είναι μυς που δουλεύει ακούσια.', 'Σ', 'Δεν χρειάζεται να το σκεφτούμε για να χτυπά!'],
+    ['Όταν ένας μυς συσπάται, κονταίνει.', 'Σ', 'Κονταίνει, φουσκώνει και τραβάει το οστό.'],
+    ['Όταν λυγίζουμε το χέρι, συσπάται ο τρικέφαλος.', 'Λ', 'Συσπάται ο δικέφαλος· ο τρικέφαλος συσπάται όταν απλώνουμε το χέρι.'],
+    ['Εξάρθρωση λέγεται το σπάσιμο ενός οστού.', 'Λ', 'Αυτό είναι το κάταγμα. Στην εξάρθρωση το οστό βγαίνει από την άρθρωση.'],
+  ];
+  let tf = shuffle(TF), tfi = 0, tfDone = false;
+  function showTF() {
+    if (tfi >= tf.length) { tf = shuffle(TF); tfi = 0; }
+    const q = tf[tfi]; tfDone = false;
+    $('#tfCount').textContent = 'Πρόταση ' + (tfi + 1) + ' από ' + tf.length;
+    $('#tfStmt').textContent = '«' + q[0] + '»';
+    $('#tfExp').innerHTML = ''; $$('#s5 .ans').forEach(b => b.classList.remove('right', 'wrong'));
+  }
+  $$('#s5 .ans').forEach(b => b.addEventListener('click', () => {
+    if (tfDone) return; tfDone = true; const q = tf[tfi], ok = b.dataset.a === q[1];
+    $$('#s5 .ans').forEach(x => x.classList.add(x.dataset.a === q[1] ? 'right' : 'wrong'));
+    $('#tfExp').innerHTML = `<span class="v" style="color:${ok ? 'var(--green)' : 'var(--red)'}">${ok ? '✔ Μπράβο!' : '✘ Όχι!'}</span> Είναι <b>${q[1] === 'Σ' ? 'ΣΩΣΤΟ' : 'ΛΑΘΟΣ'}</b>. ${q[2]}`;
+  }));
+  $('#tfNext').onclick = () => { tfi++; showTF(); }; showTF();
+
+  /* 6 injuries */
+  const INJ = [
+    ['Ο Γιώργος έπεσε από το ποδήλατο. Η ακτινογραφία έδειξε ότι ράγισε το οστό του χεριού του.', 'Κάταγμα', 'Ραγίζει ή σπάει οστό.'],
+    ['Η Ελένη γύρισε απότομα το πόδι της στο μπάσκετ. Ο αστράγαλος πρήστηκε, αλλά τα οστά είναι γερά.', 'Διάστρεμμα', 'Τραυματίστηκαν οι σύνδεσμοι – «στραμπούληγμα».'],
+    ['Στο βόλεϊ, ο ώμος του Κώστα «βγήκε από τη θέση του».', 'Εξάρθρωση', 'Το οστό έφυγε από τη θέση του στην άρθρωση.'],
+    ['Η Μαρία έσπασε το μηριαίο της κάνοντας σκι.', 'Κάταγμα', 'Το μηριαίο είναι οστό που έσπασε.'],
+    ['Ο Νίκος «στραβοπάτησε» και τεντώθηκαν οι σύνδεσμοι του γονάτου του.', 'Διάστρεμμα', 'Σύνδεσμοι = διάστρεμμα.'],
+    ['Η μπάλα χτύπησε το δάχτυλο της Άννας και αυτό βγήκε από την άρθρωση.', 'Εξάρθρωση', 'Το οστό βγήκε από την άρθρωση.'],
+  ];
+  let inj = shuffle(INJ), ii = 0, inDone = false;
+  ['Κάταγμα', 'Εξάρθρωση', 'Διάστρεμμα'].forEach(n => { const b = document.createElement('button'); b.className = 'ans n'; b.textContent = n; b.dataset.a = n; $('#inAns').appendChild(b); });
+  function showInj() {
+    if (ii >= inj.length) { inj = shuffle(INJ); ii = 0; }
+    inDone = false; $('#inCount').textContent = 'Περίπτωση ' + (ii + 1) + ' από ' + inj.length;
+    $('#inScen').textContent = inj[ii][0]; $('#inExp').innerHTML = ''; $$('#inAns .ans').forEach(b => b.classList.remove('right', 'wrong'));
+  }
+  $$('#inAns .ans').forEach(b => b.addEventListener('click', () => {
+    if (inDone) return; inDone = true; const q = inj[ii], ok = b.dataset.a === q[1];
+    $$('#inAns .ans').forEach(x => x.classList.add(x.dataset.a === q[1] ? 'right' : 'wrong'));
+    $('#inExp').innerHTML = `<span class="v" style="color:${ok ? 'var(--green)' : 'var(--red)'}">${ok ? '✔ Σωστά!' : '✘ Όχι!'}</span> <b>${q[1]}</b>: ${q[2]}`;
+  }));
+  $('#inNext').onclick = () => { ii++; showInj(); }; showInj();
+
+  /* 7 notebook cloze  ([] = κενό) */
+  const NOTE = [
+    'Η ύδρα [κινείται] αλλά δεν [μετακινείται].',
+    'Σφουγγάρια, κοράλλια και στρείδια μένουν [στερεωμένα]· το νερό τους φέρνει την τροφή.',
+    'Η [ρίζα] στερεώνει το φυτό στο έδαφος και ο [βλαστός] κρατά ψηλά τα φύλλα.',
+    'Το [ξύλωμα] μεταφέρει νερό και στηρίζει το φυτό.',
+    'Γαιοσκώληκας, ύδρα → [υδροστατικός] σκελετός.',
+    'Έντομα, καβούρια, αράχνες → [εξωσκελετός]. Τον αλλάζουν με την [έκδυση].',
+    'Σπονδυλωτά → [ενδοσκελετός] με σπονδυλική στήλη.',
+    'Σκελετικοί μύες: κινούν τα οστά και είναι [εκούσιοι].',
+    'Λείοι μύες (στομάχι, έντερο) και [καρδιακός] μυς: είναι [ακούσιοι].',
+    'Όταν ένας μυς [συσπάται], κονταίνει και φουσκώνει· όταν [χαλαρώνει], μακραίνει.',
+    'Δικέφαλος συσπάται → το χέρι [λυγίζει]. Τρικέφαλος συσπάται → το χέρι [απλώνει].',
+    'Κάταγμα = σπάει [οστό]. Εξάρθρωση = το οστό βγαίνει από την [άρθρωση]. Διάστρεμμα = τραυματίζονται οι [σύνδεσμοι].',
+  ];
+  const noteEl = $('#note');
+  NOTE.forEach((s, i) => {
+    const p = document.createElement('p'); const num = document.createElement('span'); num.className = 'num'; num.textContent = (i + 1) + '.'; p.appendChild(num);
+    s.split(/(\[[^\]]+\])/).forEach(part => {
+      if (part.startsWith('[')) { const b = document.createElement('span'); b.className = 'blank'; b.textContent = part.slice(1, -1); b.onclick = () => b.classList.toggle('on'); p.appendChild(b); }
+      else if (part) p.appendChild(document.createTextNode(part));
+    });
+    noteEl.appendChild(p);
+  });
+  $('#showAll').onclick = () => $$('.blank').forEach(b => b.classList.add('on'));
+  $('#hideAll').onclick = () => $$('.blank').forEach(b => b.classList.remove('on'));
+})();
+</script>
+</body>
+</html>
