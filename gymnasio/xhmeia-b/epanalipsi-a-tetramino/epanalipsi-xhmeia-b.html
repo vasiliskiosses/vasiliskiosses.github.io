@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Επανάληψη Χημείας Β΄ Γυμνασίου – Α΄ Τετράμηνο</title>
+<meta name="claude:search" content="Interactive Greek-language revision page for 8th-grade chemistry, first term. Students flip cards, sort materials into bins, reveal the six phase changes on a diagram, move a temperature slider to see a material's state from its melting and boiling points, and take a short quiz. Bright classroom-whiteboard style with large touch-friendly buttons.">
+<style>@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}</style>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#ffffff; --ink:#1f2933; --muted:#5f6b76; --line:#d9d4c7;
+    --accent:#2f5d8a; --accent-soft:#e3ecf5;
+    --solid:#3f6fb5; --solid-soft:#e2eaf7;
+    --liquid:#1f9a8a; --liquid-soft:#dcf2ee;
+    --gas:#d9822b; --gas-soft:#fbead8;
+    --ok:#2e8b57; --ok-soft:#ddf1e5; --bad:#c0392b; --bad-soft:#f8e0dd;
+  }
+  *{box-sizing:border-box}
+  html{font-size:19px}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.45}
+  header{background:var(--accent);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{font-size:1.35rem;margin:0;font-weight:700}
+  header span{opacity:.85;font-size:.9rem}
+  nav{display:flex;flex-wrap:wrap;gap:8px;padding:12px 24px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  nav button{font:inherit;font-size:.95rem;border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;cursor:pointer;color:var(--ink)}
+  nav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  main{max-width:1150px;margin:0 auto;padding:22px 24px 60px}
+  section{display:none} section.active{display:block}
+  h2{font-size:1.45rem;margin:.2rem 0 .3rem;color:var(--accent)}
+  .lead{color:var(--muted);margin:0 0 18px}
+  h3{font-size:1.1rem;margin:22px 0 10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .btn{font:inherit;border:2px solid var(--accent);background:#fff;color:var(--accent);border-radius:10px;padding:9px 16px;cursor:pointer;font-weight:600}
+  .btn:hover{background:var(--accent-soft)}
+  .btn.primary{background:var(--accent);color:#fff}
+  .tip{background:#fff8e1;border-left:5px solid #e0a800;border-radius:8px;padding:10px 14px;margin:14px 0}
+
+  /* checklist */
+  .check{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;margin-bottom:10px;user-select:none}
+  .check .box{flex:0 0 30px;height:30px;border:3px solid var(--accent);border-radius:8px;display:grid;place-items:center;font-weight:800;color:#fff}
+  .check.done{background:var(--ok-soft);border-color:var(--ok)}
+  .check.done .box{background:var(--ok);border-color:var(--ok)}
+  .progress{height:14px;background:#e8e4da;border-radius:99px;overflow:hidden;margin:6px 0 18px}
+  .progress>div{height:100%;background:var(--ok);width:0;transition:width .3s}
+
+  /* flip cards */
+  .flip{perspective:900px;cursor:pointer;min-height:190px}
+  .flip .inner{position:relative;width:100%;height:100%;min-height:190px;transition:transform .5s;transform-style:preserve-3d}
+  .flip.on .inner{transform:rotateY(180deg)}
+  .flip .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:14px;padding:16px;display:flex;flex-direction:column;justify-content:center;border:2px solid var(--line)}
+  .flip .front{background:#fff;font-weight:700;font-size:1.05rem;text-align:center;align-items:center}
+  .flip .front small{font-weight:400;color:var(--muted);margin-top:8px;font-size:.8rem}
+  .flip .back{background:var(--accent-soft);transform:rotateY(180deg);border-color:var(--accent);font-size:.95rem}
+
+  /* sorting */
+  .pool{display:flex;flex-wrap:wrap;gap:10px;min-height:56px;padding:10px;border:2px dashed var(--line);border-radius:12px;background:#fff}
+  .chip{font:inherit;border:2px solid var(--ink);background:#fff;border-radius:999px;padding:8px 16px;cursor:pointer;font-weight:600}
+  .chip.sel{background:var(--ink);color:#fff}
+  .chip.ok{border-color:var(--ok);background:var(--ok-soft);cursor:default}
+  .chip.wrong{animation:shake .4s;border-color:var(--bad);background:var(--bad-soft)}
+  @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .bins{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .bin{border:3px solid var(--accent);border-radius:14px;padding:12px;min-height:140px;background:#fff;cursor:pointer}
+  .bin h4{margin:0 0 10px;text-align:center}
+  .bin .items{display:flex;flex-wrap:wrap;gap:8px}
+  .msg{min-height:1.6em;margin-top:10px;font-weight:600}
+  .msg.ok{color:var(--ok)} .msg.bad{color:var(--bad)}
+
+  /* states table */
+  table.states{border-collapse:separate;border-spacing:6px;width:100%}
+  table.states th{padding:10px;border-radius:10px;background:#eee9dd}
+  table.states td{padding:0}
+  .reveal{width:100%;min-height:58px;font:inherit;font-weight:700;border:2px dashed var(--muted);border-radius:10px;background:#fff;cursor:pointer;color:var(--muted)}
+  .reveal.shown{border-style:solid;color:var(--ink)}
+  .rowS th:first-child{background:var(--solid-soft);color:var(--solid)}
+  .rowL th:first-child{background:var(--liquid-soft);color:var(--liquid)}
+  .rowG th:first-child{background:var(--gas-soft);color:var(--gas)}
+  .particles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:6px}
+  .pbox{height:150px;border:3px solid var(--ink);border-top:none;border-radius:0 0 12px 12px;position:relative;overflow:hidden;background:#fff}
+  .pbox i{position:absolute;width:16px;height:16px;border-radius:50%}
+  .plabel{text-align:center;font-weight:700;margin-top:6px}
+
+  /* diagram */
+  .diagram-wrap{display:grid;grid-template-columns:minmax(320px,1.2fr) 1fr;gap:18px;align-items:start}
+  @media (max-width:850px){.diagram-wrap{grid-template-columns:1fr}}
+  svg text{font-family:inherit}
+  .arrow-label{cursor:pointer}
+  .arrow-label rect{fill:#fff;stroke:var(--muted);stroke-width:2;stroke-dasharray:5 4}
+  .arrow-label.shown rect{stroke-dasharray:none;stroke:var(--accent);fill:var(--accent-soft)}
+
+  /* phenomena quiz */
+  .q{border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:10px}
+  .q .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .opt{font:inherit;font-size:.9rem;border:2px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+  .opt.right{border-color:var(--ok);background:var(--ok-soft);font-weight:700}
+  .opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+  .q .why{margin-top:8px;color:var(--muted);font-size:.9rem;display:none}
+  .q.answered .why{display:block}
+
+  /* thermometer */
+  .thermo-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+  .mat{font:inherit;border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:600}
+  .mat.active{border-color:var(--accent);background:var(--accent-soft)}
+  .bar{position:relative;height:64px;border-radius:12px;overflow:hidden;display:flex;border:2px solid var(--ink)}
+  .bar div{display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:.95rem}
+  .marker{position:absolute;top:-10px;width:4px;height:84px;background:var(--ink);transform:translateX(-2px);transition:left .15s}
+  .marker::after{content:"";position:absolute;left:-8px;top:-4px;border:10px solid transparent;border-top-color:var(--ink)}
+  .ticks{position:relative;height:26px;font-size:.8rem;color:var(--muted)}
+  .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+  input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
+  .temp-input{font:inherit;width:120px;padding:6px 10px;border:2px solid var(--line);border-radius:8px;font-weight:700}
+  .state-big{font-size:1.4rem;font-weight:800;padding:12px 16px;border-radius:12px;margin-top:12px}
+  .rule{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  .rule div{border-radius:12px;padding:12px;text-align:center;font-weight:600}
+
+  /* quiz */
+  .score{font-size:1.2rem;font-weight:800;margin:8px 0 16px}
+  footer{color:var(--muted);text-align:center;font-size:.8rem;padding:20px}
+  .center{text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚗️ Επανάληψη Χημείας Β΄ Γυμνασίου</h1>
+  <span>Α΄ Τετράμηνο · Τα υλικά γύρω μας</span>
+</header>
+<nav id="nav"></nav>
+<main>
+
+<!-- 0. ΣΤΟΧΟΙ -->
+<section id="s0" data-title="🎯 Τι πρέπει να ξέρω">
+  <h2>Τι πρέπει να ξέρω για το διαγώνισμα</h2>
+  <p class="lead">Πατήστε σε κάθε στόχο όταν νιώθετε ότι τον έχετε κατακτήσει.</p>
+  <div class="progress"><div id="prog"></div></div>
+  <div id="checklist"></div>
+  <div class="tip">💡 <b>Συμβουλή:</b> Στο διαγώνισμα δεν αρκεί να θυμάστε ορισμούς. Θα χρειαστεί να <b>εφαρμόσετε</b> όσα ξέρετε σε παραδείγματα από την καθημερινή ζωή και να <b>εξηγήσετε</b> με δικά σας λόγια.</div>
+</section>
+
+<!-- 1. ΙΔΙΟΤΗΤΕΣ & ΑΓΩΓΟΙ -->
+<section id="s1" data-title="🧱 Υλικά & αγωγοί">
+  <h2>Υλικά σώματα & αγωγοί</h2>
+  <p class="lead">Γυρίστε τις κάρτες. Μετά παίξτε το παιχνίδι κατάταξης.</p>
+  <div class="grid g3">
+    <div class="flip"><div class="inner"><div class="face front">Τι κοινό έχουν όλα τα υλικά σώματα;<small>πατήστε για απάντηση</small></div><div class="face back">Όλα έχουν <b>μάζα</b> και <b>καταλαμβάνουν χώρο</b> (έχουν όγκο).</div></div></div>
+    <div class="flip"><div class="inner"><div class="face front">Τι είναι ένας «καλός αγωγός»;<small>πατήστε για απάντηση</small></div><div class="face back">Ένα υλικό που επιτρέπει στη <b>θερμότητα</b> και στον <b>ηλεκτρισμό</b> να περνούν εύκολα μέσα από αυτό. Τέτοια είναι συνήθως τα <b>μέταλλα</b>.</div></div></div>
+    <div class="flip"><div class="inner"><div class="face front">Τι είναι ένας «κακός αγωγός»;<small>πατήστε για απάντηση</small></div><div class="face back">Ένα υλικό που <b>δεν</b> αφήνει εύκολα τη θερμότητα και τον ηλεκτρισμό να περάσουν. Τα χρησιμοποιούμε ως <b>μονωτές</b> (π.χ. στο περίβλημα των καλωδίων).</div></div></div>
+  </div>
+
+  <h3>🎮 Παιχνίδι: Καλός ή κακός αγωγός;</h3>
+  <p class="lead">Πατήστε ένα υλικό και μετά το σωστό κουτί.</p>
+  <div class="pool" id="poolA"></div>
+  <div class="bins" id="binsA"></div>
+  <div class="msg" id="msgA"></div>
+  <div class="center" style="margin-top:8px"><button class="btn" onclick="resetSort('A')">↺ Ξανά από την αρχή</button></div>
+</section>
+
+<!-- 2. ΦΥΣΙΚΕΣ ΚΑΤΑΣΤΑΣΕΙΣ -->
+<section id="s2" data-title="🧊💧💨 Φυσικές καταστάσεις">
+  <h2>Οι τρεις φυσικές καταστάσεις</h2>
+  <p class="lead">Δείτε πώς είναι τα σωματίδια σε κάθε κατάσταση. Μετά συμπληρώστε τον πίνακα πατώντας στα «;».</p>
+  <div class="particles">
+    <div><div class="pbox" id="pS"></div><div class="plabel" style="color:var(--solid)">Στερεό</div></div>
+    <div><div class="pbox" id="pL"></div><div class="plabel" style="color:var(--liquid)">Υγρό</div></div>
+    <div><div class="pbox" id="pG"></div><div class="plabel" style="color:var(--gas)">Αέριο</div></div>
+  </div>
+
+  <h3>Μάζα, όγκος και σχήμα</h3>
+  <table class="states">
+    <tr><th></th><th>Μάζα</th><th>Όγκος</th><th>Σχήμα</th></tr>
+    <tr class="rowS"><th>Στερεό</th>
+      <td><button class="reveal" data-a="Έχει">;</button></td>
+      <td><button class="reveal" data-a="Σταθερός">;</button></td>
+      <td><button class="reveal" data-a="Σταθερό">;</button></td></tr>
+    <tr class="rowL"><th>Υγρό</th>
+      <td><button class="reveal" data-a="Έχει">;</button></td>
+      <td><button class="reveal" data-a="Σταθερός">;</button></td>
+      <td><button class="reveal" data-a="Μεταβλητό (του δοχείου)">;</button></td></tr>
+    <tr class="rowG"><th>Αέριο</th>
+      <td><button class="reveal" data-a="Έχει">;</button></td>
+      <td><button class="reveal" data-a="Μεταβλητός (γεμίζει όλο το δοχείο)">;</button></td>
+      <td><button class="reveal" data-a="Μεταβλητό">;</button></td></tr>
+  </table>
+  <div class="center" style="margin-top:8px"><button class="btn" onclick="hideAll('#s2 .reveal')">↺ Κρύψε ξανά</button></div>
+
+  <h3>Από τι εξαρτάται η φυσική κατάσταση;</h3>
+  <div class="grid g2">
+    <div class="flip"><div class="inner"><div class="face front">Ποιοι <b>δύο</b> παράγοντες καθορίζουν αν ένα υλικό είναι στερεό, υγρό ή αέριο;<small>πατήστε για απάντηση</small></div><div class="face back">Η <b>θερμοκρασία</b> και η <b>πίεση</b>. Το ίδιο υλικό μπορεί να είναι σε άλλη κατάσταση, αν αλλάξουν αυτές.</div></div></div>
+    <div class="flip"><div class="inner"><div class="face front">Σκεφτείτε: Μπορεί το ίδιο υλικό να είναι και στερεό και υγρό και αέριο;<small>πατήστε για απάντηση</small></div><div class="face back">Ναι! Σκεφτείτε το νερό: πάγος, νερό βρύσης, υδρατμοί. Το υλικό είναι ίδιο, αλλάζει μόνο η κατάστασή του.</div></div></div>
+  </div>
+</section>
+
+<!-- 3. ΜΕΤΑΒΟΛΕΣ -->
+<section id="s3" data-title="🔄 Μεταβολές">
+  <h2>Οι μεταβολές της φυσικής κατάστασης</h2>
+  <p class="lead">Υπάρχουν <b>6</b> μεταβολές. Πατήστε στα «;» του διαγράμματος για να τις αποκαλύψετε. Προσπαθήστε να τις πείτε πρώτα από μνήμης!</p>
+  <div class="diagram-wrap">
+    <div class="card"><svg id="cycle" viewBox="0 0 700 500" width="100%"></svg>
+      <div class="center"><button class="btn" onclick="resetCycle()">↺ Κρύψε ξανά</button></div></div>
+    <div>
+      <div class="tip">🧠 <b>Κόλπο για να τα θυμάστε:</b><br>
+        • Προς τα <b>«πάνω»</b> (στερεό → υγρό → αέριο) δίνουμε <b>θερμότητα</b>.<br>
+        • Προς τα <b>«κάτω»</b> (αέριο → υγρό → στερεό) <b>αφαιρούμε θερμότητα</b>.<br>
+        • Οι δύο «πλάγιες» μεταβολές <b>προσπερνούν το υγρό</b>.</div>
+      <div class="tip">💬 <b>Για κάθε φαινόμενο ρωτήστε τον εαυτό σας:</b><br>1. Σε ποια κατάσταση ήταν το υλικό <b>πριν</b>;<br>2. Σε ποια κατάσταση είναι <b>μετά</b>;<br>3. Ποιο είναι το όνομα αυτής της μεταβολής;</div>
+    </div>
+  </div>
+
+  <h3>🎮 Ποια μεταβολή γίνεται;</h3>
+  <p class="lead">Διαλέξτε τη σωστή μεταβολή για κάθε φαινόμενο.</p>
+  <div id="phenomena"></div>
+</section>
+
+<!-- 4. ΘΕΡΜΟΜΕΤΡΟ -->
+<section id="s4" data-title="🌡️ Σ.Τ. & Σ.Ζ.">
+  <h2>Σημείο τήξης (Σ.Τ.) & σημείο ζέσης (Σ.Ζ.)</h2>
+  <p class="lead">Διαλέξτε ένα υλικό και αλλάξτε τη θερμοκρασία. Σε ποια κατάσταση βρίσκεται;</p>
+  <div class="grid g2" style="margin-bottom:14px">
+    <div class="card"><b>Σημείο τήξης (Σ.Τ.):</b> η θερμοκρασία στην οποία ένα στερεό αρχίζει να γίνεται υγρό.</div>
+    <div class="card"><b>Σημείο ζέσης ή βρασμού (Σ.Ζ.):</b> η θερμοκρασία στην οποία ένα υγρό βράζει και γίνεται αέριο.</div>
+  </div>
+  <div class="card">
+    <div class="thermo-controls" id="mats"></div>
+    <div class="bar" id="bar"><div id="zS" style="background:var(--solid)">ΣΤΕΡΕΟ</div><div id="zL" style="background:var(--liquid)">ΥΓΡΟ</div><div id="zG" style="background:var(--gas)">ΑΕΡΙΟ</div><span class="marker" id="marker"></span></div>
+    <div class="ticks" id="ticks"></div>
+    <input type="range" id="slider">
+    <div class="thermo-controls">
+      <button class="btn" onclick="nudge(-50)">−50</button><button class="btn" onclick="nudge(-10)">−10</button><button class="btn" onclick="nudge(-1)">−1</button>
+      <input class="temp-input" id="tempIn" type="number"> <b>°C</b>
+      <button class="btn" onclick="nudge(1)">+1</button><button class="btn" onclick="nudge(10)">+10</button><button class="btn" onclick="nudge(50)">+50</button>
+    </div>
+    <div class="state-big" id="stateOut"></div>
+  </div>
+  <h3>📏 Ο κανόνας</h3>
+  <div class="rule">
+    <div style="background:var(--solid-soft);color:var(--solid)">θερμοκρασία <b>μικρότερη</b> από το Σ.Τ.<br>→ ΣΤΕΡΕΟ</div>
+    <div style="background:var(--liquid-soft);color:var(--liquid)">θερμοκρασία <b>ανάμεσα</b> σε Σ.Τ. και Σ.Ζ.<br>→ ΥΓΡΟ</div>
+    <div style="background:var(--gas-soft);color:var(--gas)">θερμοκρασία <b>μεγαλύτερη</b> από το Σ.Ζ.<br>→ ΑΕΡΙΟ</div>
+  </div>
+  <div class="tip">⚠️ <b>Προσοχή με τα αρνητικά!</b> Το −20 °C είναι <b>μεγαλύτερο</b> από το −100 °C. Φανταστείτε έναν άξονα: όσο πιο δεξιά, τόσο πιο ζεστά.</div>
+
+  <h3>🎮 Εξάσκηση</h3>
+  <div id="thermoQuiz"></div>
+</section>
+
+<!-- 5. ΠΕΡΙΒΑΛΛΟΝ & ΧΡΗΣΕΙΣ -->
+<section id="s5" data-title="🌍 Περιβάλλον & χρήσεις">
+  <h2>Περιβάλλον & χημικά προϊόντα</h2>
+  <h3>Φυσικό ή τεχνητό περιβάλλον;</h3>
+  <div class="grid g2" style="margin-bottom:10px">
+    <div class="card"><b>Φυσικό περιβάλλον:</b> αυτό που δημιουργεί η φύση.</div>
+    <div class="card"><b>Τεχνητό περιβάλλον:</b> αυτό που δημιουργεί ο άνθρωπος.</div>
+  </div>
+  <p class="lead">Πατήστε ένα στοιχείο και μετά το σωστό κουτί.</p>
+  <div class="pool" id="poolB"></div>
+  <div class="bins" id="binsB"></div>
+  <div class="msg" id="msgB"></div>
+  <div class="center" style="margin-top:8px"><button class="btn" onclick="resetSort('B')">↺ Ξανά από την αρχή</button></div>
+
+  <h3>Κάθε προϊόν έχει δύο πρόσωπα</h3>
+  <p class="lead">Ένα χημικό προϊόν μπορεί να μας ωφελήσει ή να μας βλάψει, ανάλογα με το <b>πώς</b> το χρησιμοποιούμε. Γυρίστε τις κάρτες.</p>
+  <div class="grid g3">
+    <div class="flip"><div class="inner"><div class="face front">🌾 Λιπάσματα<small>επωφελής & επιζήμια χρήση;</small></div><div class="face back">✅ Βοηθούν τα φυτά να μεγαλώσουν, άρα έχουμε περισσότερη τροφή.<br>❌ Όταν τα βάζουμε σε υπερβολική ποσότητα, ρυπαίνουν το έδαφος και τα νερά.</div></div></div>
+    <div class="flip"><div class="inner"><div class="face front">🧴 Απορρυπαντικά<small>επωφελής & επιζήμια χρήση;</small></div><div class="face back">✅ Καθαριότητα και υγιεινή.<br>❌ Καταλήγουν σε ποτάμια και θάλασσες και βλάπτουν τους οργανισμούς.</div></div></div>
+    <div class="flip"><div class="inner"><div class="face front">🐜 Εντομοκτόνα<small>επωφελής & επιζήμια χρήση;</small></div><div class="face back">✅ Προστατεύουν τις καλλιέργειες από τα έντομα.<br>❌ Σκοτώνουν και ωφέλιμα έντομα (μέλισσες) και μπορεί να φτάσουν στην τροφή μας.</div></div></div>
+  </div>
+  <div class="tip">✍️ <b>Πώς γράφω μια καλή απάντηση:</b> Δεν γράφω απλώς «είναι καλό» ή «είναι κακό». Γράφω <b>τι</b> κάνει το προϊόν και δίνω ένα <b>συγκεκριμένο παράδειγμα</b>. Δοκιμάστε το και με άλλα προϊόντα του βιβλίου!</div>
+
+  <h3>💧 Το νερό στη ζωή μας</h3>
+  <p class="lead">Το νερό το χρησιμοποιούμε σε πολλούς τομείς. Πόσους μπορείτε να βρείτε πριν τους αποκαλύψετε; Για κάθε τομέα σκεφτείτε κι ένα δικό σας παράδειγμα.</p>
+  <div class="grid g3" id="waterGrid"></div>
+  <div class="center" style="margin-top:8px"><button class="btn" onclick="hideAll('#waterGrid .reveal')">↺ Κρύψε ξανά</button></div>
+</section>
+
+<!-- 6. ΚΟΥΙΖ -->
+<section id="s6" data-title="🏁 Τελικό κουίζ">
+  <h2>Τελικό κουίζ</h2>
+  <p class="lead">10 γρήγορες ερωτήσεις από όλη την ύλη. Πόσες θα βρείτε;</p>
+  <div class="score" id="score"></div>
+  <div id="finalQuiz"></div>
+  <div class="center"><button class="btn primary" onclick="buildFinal()">↺ Νέα προσπάθεια</button></div>
+</section>
+
+</main>
+<footer>Επανάληψη για το διαγώνισμα Χημείας Β΄ Γυμνασίου · Λειτουργεί χωρίς σύνδεση στο internet</footer>
+
+<script>
+/* ---------- navigation ---------- */
+const sections=[...document.querySelectorAll('section')];
+const nav=document.getElementById('nav');
+sections.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.dataset.title;b.onclick=()=>show(i);nav.appendChild(b);});
+function show(i){sections.forEach((s,j)=>s.classList.toggle('active',i===j));[...nav.children].forEach((b,j)=>b.classList.toggle('active',i===j));window.scrollTo(0,0);}
+show(0);
+
+/* ---------- flip cards & reveal buttons ---------- */
+document.querySelectorAll('.flip .front').forEach(fr=>{const sm=fr.querySelector('small');const w=document.createElement('div');[...fr.childNodes].forEach(n=>{if(n!==sm)w.appendChild(n);});fr.prepend(w);});
+document.querySelectorAll('.flip').forEach(f=>f.onclick=()=>f.classList.toggle('on'));
+function bindReveal(root){root.querySelectorAll('.reveal').forEach(b=>{b.onclick=()=>{const on=!b.classList.contains('shown');b.classList.toggle('shown',on);b.textContent=on?b.dataset.a:(b.dataset.q||';');};});}
+function hideAll(sel){document.querySelectorAll(sel).forEach(b=>{b.classList.remove('shown');b.textContent=b.dataset.q||';';});}
+bindReveal(document);
+
+/* ---------- checklist ---------- */
+const goals=[
+ "Ξέρω τι κοινό έχουν όλα τα υλικά σώματα.",
+ "Ξεχωρίζω τους καλούς από τους κακούς αγωγούς της θερμότητας και του ηλεκτρισμού και δίνω παραδείγματα.",
+ "Ξέρω τι όγκο και τι σχήμα έχουν τα στερεά, τα υγρά και τα αέρια.",
+ "Ξέρω ποιοι δύο παράγοντες καθορίζουν τη φυσική κατάσταση ενός υλικού.",
+ "Ξέρω τα ονόματα και των 6 μεταβολών της φυσικής κατάστασης.",
+ "Αναγνωρίζω ποια μεταβολή γίνεται σε ένα φαινόμενο της καθημερινής ζωής και μπορώ να το εξηγήσω.",
+ "Βρίσκω τη φυσική κατάσταση ενός υλικού, όταν ξέρω το Σ.Τ., το Σ.Ζ. και τη θερμοκρασία (και με αρνητικούς αριθμούς!).",
+ "Ξεχωρίζω το φυσικό από το τεχνητό περιβάλλον.",
+ "Δίνω μία επωφελή και μία επιζήμια χρήση για χημικά προϊόντα του βιβλίου.",
+ "Αναφέρω χρήσεις του νερού με παραδείγματα.",
+ "Μπορώ να υποστηρίξω μια άποψη με επιχείρημα και παράδειγμα."
+];
+const cl=document.getElementById('checklist');
+goals.forEach(g=>{const d=document.createElement('div');d.className='check';d.innerHTML='<div class="box">✓</div><div>'+g+'</div>';d.onclick=()=>{d.classList.toggle('done');updProg();};cl.appendChild(d);});
+function updProg(){const n=cl.querySelectorAll('.done').length;document.getElementById('prog').style.width=(100*n/goals.length)+'%';}
+
+/* ---------- sorting games ---------- */
+const sorts={
+ A:{bins:["Καλοί αγωγοί","Κακοί αγωγοί"],items:[["χρυσός",0],["ασήμι",0],["μπρούντζος",0],["ατσάλι",0],["γυαλί",1],["λάστιχο",1],["χαρτί",1],["φελλός",1]],
+    why:{0:"Τα μέταλλα (και τα κράματά τους) είναι καλοί αγωγοί.",1:"Δεν είναι μέταλλο, άρα είναι κακός αγωγός (μονωτής)."}},
+ B:{bins:["Φυσικό περιβάλλον","Τεχνητό περιβάλλον"],items:[["ποτάμι",0],["βουνό",0],["σπήλαιο",0],["λίμνη",0],["γέφυρα",1],["λιμάνι",1],["αυτοκινητόδρομος",1],["πολυκατοικία",1]],
+    why:{0:"Το δημιούργησε η φύση.",1:"Το έφτιαξε ο άνθρωπος."}}
+};
+const sel={A:null,B:null};
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function resetSort(k){
+  const S=sorts[k],pool=document.getElementById('pool'+k),bins=document.getElementById('bins'+k),msg=document.getElementById('msg'+k);
+  pool.innerHTML='';bins.innerHTML='';msg.textContent='';msg.className='msg';sel[k]=null;
+  shuffle(S.items).forEach(([name,b])=>{const c=document.createElement('button');c.className='chip';c.textContent=name;c.dataset.b=b;
+    c.onclick=()=>{if(c.classList.contains('ok'))return;pool.querySelectorAll('.chip').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');sel[k]=c;};pool.appendChild(c);});
+  S.bins.forEach((t,i)=>{const d=document.createElement('div');d.className='bin';d.innerHTML='<h4>'+t+'</h4><div class="items"></div>';
+    d.onclick=()=>{const c=sel[k];if(!c)return;
+      if(+c.dataset.b===i){c.classList.remove('sel');c.classList.add('ok');d.querySelector('.items').appendChild(c);sel[k]=null;msg.className='msg ok';msg.textContent='✔ Σωστά! «'+c.textContent+'»: '+S.why[i];
+        if(!pool.querySelector('.chip'))msg.textContent='🎉 Μπράβο! Τα βάλατε όλα στη σωστή θέση!';}
+      else{c.classList.remove('wrong');void c.offsetWidth;c.classList.add('wrong');msg.className='msg bad';msg.textContent='✘ Όχι εκεί για το «'+c.textContent+'». Δοκιμάστε ξανά!';}
+    };bins.appendChild(d);});
+}
+resetSort('A');resetSort('B');
+
+/* ---------- particles ---------- */
+(function(){
+  const S=document.getElementById('pS'),L=document.getElementById('pL'),G=document.getElementById('pG');
+  const mk=(box,col)=>{const i=document.createElement('i');i.style.background=col;box.appendChild(i);return i;};
+  const sP=[];for(let r=0;r<4;r++)for(let c=0;c<6;c++){const i=mk(S,'var(--solid)');sP.push({el:i,x:30+c*24,y:150-24-r*24});}
+  const lP=[];for(let n=0;n<22;n++){const i=mk(L,'var(--liquid)');lP.push({el:i,x:20+Math.random()*180,y:80+Math.random()*55,vx:(Math.random()-.5)*.8,vy:(Math.random()-.5)*.8});}
+  const gP=[];for(let n=0;n<10;n++){const i=mk(G,'var(--gas)');gP.push({el:i,x:Math.random()*200,y:Math.random()*120,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3});}
+  function step(t){
+    const w=S.clientWidth||220;
+    sP.forEach((p,k)=>{const ox=(w-6*24)/2-30;p.el.style.left=(p.x+ox+Math.sin(t/120+k)*1.5)+'px';p.el.style.top=(p.y-8+Math.cos(t/110+k)*1.5)+'px';});
+    const wl=L.clientWidth||220;
+    lP.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<2||p.x>wl-18)p.vx*=-1;if(p.y<70||p.y>132)p.vy*=-1;p.x=Math.max(2,Math.min(wl-18,p.x));p.y=Math.max(70,Math.min(132,p.y));p.el.style.left=p.x+'px';p.el.style.top=p.y+'px';});
+    const wg=G.clientWidth||220;
+    gP.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>wg-16)p.vx*=-1;if(p.y<0||p.y>132)p.vy*=-1;p.x=Math.max(0,Math.min(wg-16,p.x));p.y=Math.max(0,Math.min(132,p.y));p.el.style.left=p.x+'px';p.el.style.top=p.y+'px';});
+    requestAnimationFrame(step);}
+  // liquid "surface" line
+  const surf=document.createElement('div');surf.style.cssText='position:absolute;left:0;right:0;top:66px;bottom:0;background:var(--liquid-soft);';L.prepend(surf);
+  requestAnimationFrame(step);
+})();
+
+/* ---------- cycle diagram ---------- */
+const NS='http://www.w3.org/2000/svg';
+const nodes={S:{x:110,y:410,t:'ΣΤΕΡΕΟ',c:'var(--solid)',s:'var(--solid-soft)'},L:{x:590,y:410,t:'ΥΓΡΟ',c:'var(--liquid)',s:'var(--liquid-soft)'},G:{x:350,y:80,t:'ΑΕΡΙΟ',c:'var(--gas)',s:'var(--gas-soft)'}};
+const edges=[['S','L','Τήξη'],['L','S','Πήξη'],['L','G','Εξάτμιση|ή βρασμός'],['G','L','Υγροποίηση'],['S','G','Εξάχνωση'],['G','S','Απόθεση']];
+function el(n,a,p){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function drawCycle(){
+  const svg=document.getElementById('cycle');svg.innerHTML='';
+  const defs=el('defs',{},svg);const m=el('marker',{id:'ah',viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs);el('path',{d:'M0,0 L10,5 L0,10 z',fill:'#1f2933'},m);
+  const R=58;
+  edges.forEach(([a,b,name])=>{
+    const A=nodes[a],B=nodes[b];const dx=B.x-A.x,dy=B.y-A.y,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
+    const nx=-uy,ny=ux,off=13;
+    const x1=A.x+ux*(R+6)+nx*off,y1=A.y+uy*(R+6)+ny*off,x2=B.x-ux*(R+10)+nx*off,y2=B.y-uy*(R+10)+ny*off;
+    el('line',{x1,y1,x2,y2,stroke:'#1f2933','stroke-width':3,'marker-end':'url(#ah)'},svg);
+    const lx=(A.x+B.x)/2+nx*58,ly=(A.y+B.y)/2+ny*58;
+    const g=el('g',{class:'arrow-label'},svg);const parts=name.split('|');const w=128,h=parts.length>1?56:38;
+    el('rect',{x:lx-w/2,y:ly-h/2,width:w,height:h,rx:10},g);
+    const t=el('text',{x:lx,y:ly+6,'text-anchor':'middle','font-size':18,'font-weight':700,fill:'#1f2933'},g);t.textContent='?';
+    g.onclick=()=>{const on=!g.classList.contains('shown');g.classList.toggle('shown',on);t.textContent='';
+      if(!on){t.setAttribute('y',ly+6);t.textContent='?';return;}
+      t.setAttribute('y',ly+6-(parts.length-1)*10);
+      parts.forEach((pt,i)=>{const ts=el('tspan',{x:lx,dy:i?20:0,'font-size':i?15:18,'font-weight':i?500:700},t);ts.textContent=pt;});};
+  });
+  for(const k in nodes){const N=nodes[k];el('circle',{cx:N.x,cy:N.y,r:R,fill:N.s,stroke:N.c,'stroke-width':4},svg);const t=el('text',{x:N.x,y:N.y+7,'text-anchor':'middle','font-size':19,'font-weight':800,fill:N.c},svg);t.textContent=N.t;}
+}
+function resetCycle(){drawCycle();}
+drawCycle();
+
+/* ---------- generic MCQ builder ---------- */
+function buildQuestions(container,qs,onAnswer){
+  container.innerHTML='';
+  qs.forEach((q,qi)=>{
+    const d=document.createElement('div');d.className='q';
+    d.innerHTML='<div><b>'+(qi+1)+'.</b> '+q.q+'</div><div class="opts"></div><div class="why">'+(q.why||'')+'</div>';
+    const opts=d.querySelector('.opts');
+    q.o.forEach((o,oi)=>{const b=document.createElement('button');b.className='opt';b.textContent=o;
+      b.onclick=()=>{if(d.classList.contains('answered'))return;d.classList.add('answered');
+        if(oi===q.a){b.classList.add('right');onAnswer&&onAnswer(true);}else{b.classList.add('wrong');opts.children[q.a].classList.add('right');onAnswer&&onAnswer(false);}};
+      opts.appendChild(b);});
+    container.appendChild(d);});
+}
+const CH=['Τήξη','Πήξη','Εξάτμιση','Υγροποίηση','Εξάχνωση','Απόθεση'];
+buildQuestions(document.getElementById('phenomena'),[
+  {q:'Μια σοκολάτα λιώνει μέσα στην τσέπη μας μια ζεστή μέρα.',o:CH,a:0,why:'Από στερεό γίνεται υγρό.'},
+  {q:'Η λάβα που βγαίνει από το ηφαίστειο κρυώνει και γίνεται πέτρα.',o:CH,a:1,why:'Από υγρό γίνεται στερεό.'},
+  {q:'Μια λακκούβα με νερό στον δρόμο εξαφανίζεται μετά από μια ηλιόλουστη μέρα.',o:CH,a:2,why:'Το νερό γίνεται υδρατμοί και πηγαίνει στον αέρα.'},
+  {q:'Όταν μαγειρεύουμε, μαζεύονται σταγόνες νερού στο εσωτερικό του καπακιού της κατσαρόλας.',o:CH,a:3,why:'Οι ατμοί συναντούν το πιο κρύο καπάκι, ψύχονται και γίνονται υγρό.'},
+  {q:'Ο «ξηρός πάγος» στις παραστάσεις βγάζει «καπνό», χωρίς να γίνεται ποτέ υγρός.',o:CH,a:4,why:'Από στερεό γίνεται κατευθείαν αέριο.'},
+  {q:'Ένα κρύο χειμωνιάτικο πρωί βλέπουμε πάχνη (λεπτούς κρυστάλλους πάγου) πάνω στο παρμπρίζ του αυτοκινήτου.',o:CH,a:5,why:'Οι υδρατμοί του αέρα γίνονται κατευθείαν στερεό, χωρίς να περάσουν από την υγρή κατάσταση.'}
+]);
+
+/* ---------- thermometer ---------- */
+const materials=[
+  {n:'Οινόπνευμα',mp:-114,bp:78},
+  {n:'Υδράργυρος',mp:-39,bp:357},
+  {n:'Άζωτο',mp:-210,bp:-196},
+  {n:'Βρώμιο',mp:-7,bp:59},
+  {n:'Μόλυβδος',mp:327,bp:1749},
+  {n:'Σίδηρος',mp:1538,bp:2862}
+];
+let cur=0,T=20,lo,hi;
+const matsDiv=document.getElementById('mats');
+materials.forEach((m,i)=>{const b=document.createElement('button');b.className='mat';b.textContent=m.n;b.onclick=()=>{cur=i;setupMat();};matsDiv.appendChild(b);});
+const slider=document.getElementById('slider'),tempIn=document.getElementById('tempIn');
+function setupMat(){
+  const m=materials[cur];[...matsDiv.children].forEach((b,i)=>b.classList.toggle('active',i===cur));
+  const span=Math.max(m.bp-m.mp,60);lo=Math.round(m.mp-span*.6);hi=Math.round(m.bp+span*.6);
+  lo=Math.min(lo,-30);hi=Math.max(hi,60); lo=Math.max(lo,-273);
+  slider.min=lo;slider.max=hi;slider.step=1;
+  const total=hi-lo;
+  document.getElementById('zS').style.width=(100*(m.mp-lo)/total)+'%';
+  document.getElementById('zL').style.width=(100*(m.bp-m.mp)/total)+'%';
+  document.getElementById('zG').style.width=(100*(hi-m.bp)/total)+'%';
+  const ticks=document.getElementById('ticks');ticks.innerHTML='';
+  [[m.mp,'Σ.Τ. '+m.mp+' °C'],[m.bp,'Σ.Ζ. '+m.bp+' °C']].forEach(([v,t])=>{const s=document.createElement('span');s.style.left=(100*(v-lo)/total)+'%';s.innerHTML='<b>'+t+'</b>';ticks.appendChild(s);});
+  setT(Math.min(Math.max(20,lo),hi));
+}
+function setT(v){
+  const m=materials[cur];T=Math.round(v);tempIn.value=T;slider.value=Math.min(Math.max(T,lo),hi);
+  const pos=100*(Math.min(Math.max(T,lo),hi)-lo)/(hi-lo);document.getElementById('marker').style.left=pos+'%';
+  let st,col,bg,exp;
+  if(T<m.mp){st='ΣΤΕΡΕΟ';col='var(--solid)';bg='var(--solid-soft)';exp=T+' °C < '+m.mp+' °C (Σ.Τ.)';}
+  else if(T<m.bp){st='ΥΓΡΟ';col='var(--liquid)';bg='var(--liquid-soft)';exp=m.mp+' °C ≤ '+T+' °C < '+m.bp+' °C';}
+  else{st='ΑΕΡΙΟ';col='var(--gas)';bg='var(--gas-soft)';exp=T+' °C ≥ '+m.bp+' °C (Σ.Ζ.)';}
+  const o=document.getElementById('stateOut');o.style.background=bg;o.style.color=col;
+  o.innerHTML=m.n+' στους '+T+' °C: '+st+'<div style="font-size:1rem;font-weight:600;margin-top:4px">γιατί '+exp+'</div>';
+}
+function nudge(d){setT(T+d);}
+slider.oninput=()=>setT(+slider.value);
+tempIn.onchange=()=>{const v=parseFloat(tempIn.value);if(!isNaN(v))setT(Math.max(-273,v));};
+setupMat();
+const ST=['Στερεό','Υγρό','Αέριο'];
+buildQuestions(document.getElementById('thermoQuiz'),[
+  {q:'Ένα υλικό έχει Σ.Τ. = 44 °C και Σ.Ζ. = 280 °C. Σε ποια κατάσταση βρίσκεται στους 20 °C;',o:ST,a:0,why:'Οι 20 °C είναι λιγότεροι από το Σ.Τ. (44 °C), άρα είναι στερεό.'},
+  {q:'Ένα υλικό έχει Σ.Τ. = −95 °C και Σ.Ζ. = 56 °C. Σε ποια κατάσταση βρίσκεται στους 20 °C;',o:ST,a:1,why:'Οι 20 °C είναι ανάμεσα στο −95 °C και στο 56 °C, άρα είναι υγρό.'},
+  {q:'Ένα υλικό έχει Σ.Τ. = −182 °C και Σ.Ζ. = −162 °C. Σε ποια κατάσταση βρίσκεται στους −50 °C;',o:ST,a:2,why:'Οι −50 °C είναι περισσότεροι από το Σ.Ζ. (−162 °C), άρα είναι αέριο. Προσοχή στα αρνητικά!'},
+  {q:'Ένα υλικό έχει Σ.Τ. = 5 °C και Σ.Ζ. = 80 °C. Σε ποια κατάσταση βρίσκεται στους −10 °C;',o:ST,a:0,why:'Οι −10 °C είναι λιγότεροι από το Σ.Τ. (5 °C), άρα είναι στερεό.'}
+]);
+
+/* ---------- water ---------- */
+const water=[['🚰','Πόση & διατροφή'],['🧼','Καθαριότητα & υγιεινή'],['🌱','Γεωργία'],['🏭','Βιομηχανία'],['⚡','Παραγωγή ενέργειας'],['🚢','Μεταφορές'],['🏊','Αναψυχή']];
+const wg=document.getElementById('waterGrid');
+water.forEach(([e,t],i)=>{const b=document.createElement('button');b.className='reveal';b.dataset.a=e+' '+t;b.dataset.q='Τομέας '+(i+1)+' ;';b.textContent=b.dataset.q;wg.appendChild(b);});
+bindReveal(wg);
+
+/* ---------- final quiz ---------- */
+const finalBank=[
+  {q:'Ποια μεταβολή ονομάζεται υγροποίηση;',o:['Από στερεό σε υγρό','Από αέριο σε υγρό','Από υγρό σε αέριο','Από υγρό σε στερεό'],a:1},
+  {q:'Ποιο από τα παρακάτω υλικά είναι κακός αγωγός του ηλεκτρισμού;',o:['Ασήμι','Χρυσός','Φελλός','Ατσάλι'],a:2},
+  {q:'Ποια κατάσταση έχει σταθερό όγκο, αλλά παίρνει το σχήμα του δοχείου;',o:['Στερεή','Υγρή','Αέρια','Καμία'],a:1},
+  {q:'Αν η θερμοκρασία ενός υλικού είναι μεγαλύτερη από το σημείο ζέσης του, το υλικό είναι:',o:['Στερεό','Υγρό','Αέριο','Δεν μπορούμε να ξέρουμε'],a:2},
+  {q:'Ποιο από τα παρακάτω ΔΕΝ επηρεάζει τη φυσική κατάσταση ενός υλικού;',o:['Η θερμοκρασία','Η πίεση','Το χρώμα του'],a:2},
+  {q:'Το λιωμένο κερί ενός αναμμένου κεριού στάζει και μετά από λίγο σκληραίνει. Ποια μεταβολή γίνεται όταν σκληραίνει;',o:['Τήξη','Πήξη','Απόθεση','Εξάχνωση'],a:1},
+  {q:'Ποιο ανήκει στο τεχνητό περιβάλλον;',o:['Ένας καταρράκτης','Μια παραλία','Ένα αεροδρόμιο','Ένα ηφαίστειο'],a:2},
+  {q:'Ποια σειρά από τη μικρότερη στη μεγαλύτερη θερμοκρασία είναι σωστή;',o:['−5, −40, 10','−40, −5, 10','10, −5, −40','−5, 10, −40'],a:1},
+  {q:'Ένα υλικό έχει Σ.Τ. = −7 °C και Σ.Ζ. = 59 °C. Στους 0 °C είναι:',o:['Στερεό','Υγρό','Αέριο'],a:1},
+  {q:'Ποια φράση για τα αέρια είναι σωστή;',o:['Έχουν σταθερό σχήμα','Έχουν σταθερό όγκο','Καταλαμβάνουν όλο τον χώρο του δοχείου','Μοιάζουν με τα στερεά'],a:2},
+  {q:'Ποια μεταβολή γίνεται όταν ένα στερεό γίνεται κατευθείαν αέριο;',o:['Εξάτμιση','Εξάχνωση','Απόθεση','Τήξη'],a:1},
+  {q:'Ποιο από τα παρακάτω είναι καλός αγωγός της θερμότητας;',o:['Λαστιχένιο γάντι','Μεταλλική κατσαρόλα','Χάρτινο πιάτο','Πώμα από φελλό'],a:1}
+];
+function buildFinal(){
+  let right=0,done=0;const qs=shuffle(finalBank).slice(0,10);const sc=document.getElementById('score');
+  const upd=()=>{sc.textContent='Σκορ: '+right+' / '+done+(done===qs.length?(right>=8?'  🎉 Εξαιρετικά!':right>=5?'  👍 Καλά! Δείτε ξανά όσα χάσατε.':'  📚 Κάντε ακόμη μια επανάληψη στις ενότητες!'):'');};
+  buildQuestions(document.getElementById('finalQuiz'),qs,ok=>{done++;if(ok)right++;upd();});upd();
+}
+buildFinal();
+</script>
+</body>
+</html>
