@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Βαρυτικό πεδίο — Νόμος παγκόσμιας έλξης και ένταση</title>
+<style>
+:root{
+  --bg:#f6f3ec; --ink:#1d2433; --muted:#5b6475; --accent:#1f4e9c; --accent2:#c2410c;
+  --ok:#15803d; --bad:#b91c1c; --card:#ffffff; --line:#d9d3c5; --soft:#e9eef8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#2a2f3a;overflow:hidden;font-family:"Segoe UI",Calibri,Arial,sans-serif;color:var(--ink)}
+#viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{width:1280px;height:720px;position:relative;background:var(--bg);transform-origin:center center;box-shadow:0 10px 40px rgba(0,0,0,.4);overflow:hidden}
+.slide{position:absolute;inset:0;padding:48px 64px 84px;display:none;flex-direction:column}
+.slide.active{display:flex}
+.kicker{font-size:18px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent2);font-weight:700;margin-bottom:6px}
+h1{font-size:54px;line-height:1.1;color:var(--ink)}
+h2{font-size:40px;line-height:1.15;margin-bottom:18px}
+p,li{font-size:25px;line-height:1.4}
+ul{padding-left:30px}
+li{margin:6px 0}
+.muted{color:var(--muted)}
+.row{display:flex;gap:36px;flex:1;min-height:0}
+.col{flex:1;display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:18px 22px}
+.formula-box{background:var(--card);border:3px solid var(--accent);border-radius:16px;padding:22px 30px;display:flex;align-items:center;justify-content:center;font-size:52px}
+.tag{align-self:flex-start;display:inline-block;background:var(--accent);color:#fff;border-radius:999px;padding:4px 16px;font-size:18px;font-weight:700;margin-bottom:10px}
+.tag.q{background:var(--accent2)}
+.tag.app{background:var(--ok)}
+/* math */
+.m{font-family:"Cambria Math","Cambria","Times New Roman",serif;white-space:nowrap}
+.m i,.v{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em}
+.frac>span{padding:0 .15em;line-height:1.15}
+.frac>span:last-child{border-top:.06em solid currentColor}
+.vec{position:relative;display:inline-block}
+.vec::before{content:"→";position:absolute;top:-.62em;left:0;right:0;text-align:center;font-size:.7em;font-style:normal}
+sub,sup{font-size:.62em}
+.big{font-size:30px}
+.legend{font-size:21px;line-height:1.5}
+.legend b{font-family:"Cambria Math","Times New Roman",serif;font-style:italic;display:inline-block;min-width:58px}
+/* quiz */
+.qtext{font-size:30px;line-height:1.35;margin-bottom:20px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.opt{font:inherit;font-size:27px;text-align:left;background:var(--card);border:3px solid var(--line);border-radius:14px;padding:18px 22px;cursor:pointer;color:var(--ink);display:flex;gap:14px;align-items:center;min-height:84px}
+.opt:hover{border-color:var(--accent)}
+.opt .let{font-weight:800;color:var(--accent);min-width:30px}
+.opt.correct{border-color:var(--ok);background:#e7f6ec}
+.opt.wrong{border-color:var(--bad);background:#fbeaea}
+.feedback{margin-top:20px;font-size:24px;line-height:1.4;padding:16px 20px;border-radius:12px;display:none}
+.feedback.show{display:block}
+.feedback.good{background:#e7f6ec;border-left:8px solid var(--ok)}
+.feedback.badf{background:#fbeaea;border-left:8px solid var(--bad)}
+/* steps */
+.step{opacity:0;transform:translateY(8px);transition:.35s;font-size:25px;line-height:1.45;margin:6px 0}
+.step.shown{opacity:1;transform:none}
+.steps{flex:1;overflow:hidden}
+.steps .m{font-size:1.22em}
+.qtext .m{font-size:1.1em}
+.given{background:var(--soft);border-radius:12px;padding:14px 18px;font-size:22px;line-height:1.5}
+.given h4{font-size:18px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:4px}
+.answer{background:#fff7e6;border:2px solid #f0c36d;border-radius:12px;padding:10px 16px;display:inline-block}
+.btn{font:inherit;font-size:20px;font-weight:700;border:none;border-radius:10px;padding:10px 18px;cursor:pointer;background:var(--accent);color:#fff}
+.btn.ghost{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+.btnrow{display:flex;gap:12px;margin-top:10px}
+/* nav */
+#nav{position:absolute;left:0;right:0;bottom:0;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-top:2px solid var(--line);background:#efeadf}
+#nav .btn{font-size:22px;padding:10px 22px}
+#counter{font-size:20px;color:var(--muted);font-weight:600}
+#bar{position:absolute;left:0;top:0;height:6px;background:var(--accent2);transition:width .3s}
+.navmid{display:flex;align-items:center;gap:16px}
+/* sliders */
+input[type=range]{width:100%;height:36px;accent-color:var(--accent)}
+.sl{display:grid;grid-template-columns:150px 1fr 70px;align-items:center;gap:12px;font-size:22px}
+.readout{font-size:34px;font-weight:700;color:var(--accent)}
+.chip{font:inherit;font-size:18px;border:2px solid var(--accent);background:#fff;color:var(--accent);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:600}
+.chip:hover{background:var(--soft)}
+table.sum{border-collapse:collapse;width:100%;font-size:23px}
+table.sum td,table.sum th{border-bottom:2px solid var(--line);padding:5px 14px;text-align:left;vertical-align:middle}
+table.sum th{color:var(--accent);font-size:19px;text-transform:uppercase;letter-spacing:.06em}
+.note{font-size:20px;color:var(--muted)}
+.center{align-items:center;justify-content:center;text-align:center}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+<div id="bar"></div>
+
+<!-- 1 Τίτλος -->
+<section class="slide center" style="background:linear-gradient(160deg,#f6f3ec 55%,#e3e9f5)">
+  <div class="kicker">Φυσική Προσανατολισμού Β΄ Λυκείου · §5.12</div>
+  <h1 style="font-size:66px;margin:10px 0 18px">Βαρυτικό πεδίο</h1>
+  <p class="big muted">Ο νόμος της παγκόσμιας έλξης και η ένταση του βαρυτικού πεδίου</p>
+  <svg width="520" height="210" viewBox="0 0 520 210" style="margin-top:30px">
+    <circle cx="140" cy="105" r="78" fill="#2f6bc4"/><circle cx="118" cy="82" r="20" fill="#5fa0e8" opacity=".6"/>
+    <circle cx="410" cy="105" r="30" fill="#9aa1ad"/><circle cx="402" cy="96" r="7" fill="#7e8590"/>
+    <line x1="228" y1="105" x2="278" y2="105" stroke="#c2410c" stroke-width="6"/><polygon points="278,94 298,105 278,116" fill="#c2410c"/>
+    <line x1="374" y1="105" x2="324" y2="105" stroke="#c2410c" stroke-width="6"/><polygon points="324,94 304,105 324,116" fill="#c2410c"/>
+  </svg>
+  <p class="note" style="margin-top:20px">Πλοήγηση: κουμπιά κάτω, βελάκια ← → ή διάστημα · F = πλήρης οθόνη</p>
+</section>
+
+<!-- 2 Αφόρμηση -->
+<section class="slide">
+  <div class="kicker">Για να ξεκινήσουμε</div>
+  <h2>Το μήλο πέφτει. Γιατί δεν πέφτει και η Σελήνη;</h2>
+  <div class="row">
+    <div class="col">
+      <div class="card"><p>Ο Νεύτωνας αναρωτήθηκε αν η δύναμη που ρίχνει το μήλο στο έδαφος είναι <b>η ίδια</b> με εκείνη που κρατά τη Σελήνη σε τροχιά γύρω από τη Γη.</p></div>
+      <div class="steps">
+        <div class="step"><b>Απάντηση:</b> Είναι η ίδια δύναμη — η <b>βαρυτική έλξη</b>.</div>
+        <div class="step">Η Σελήνη <b>πέφτει συνεχώς</b> προς τη Γη, αλλά επειδή κινείται πλάγια με μεγάλη ταχύτητα, «αστοχεί» διαρκώς και διαγράφει τροχιά.</div>
+        <div class="step">Σήμερα θα δούμε <b>5 τύπους</b>. Μετά από κάθε τύπο: μία ερώτηση και μία–δύο εφαρμογές.</div>
+      </div>
+      <div class="btnrow"><button class="btn" data-act="next-step">Επόμενο βήμα ▸</button></div>
+    </div>
+    <div class="col" style="flex:.75;align-items:center;justify-content:center">
+      <svg width="400" height="380" viewBox="0 0 400 380">
+        <circle cx="200" cy="200" r="150" fill="none" stroke="#9aa1ad" stroke-dasharray="8 8" stroke-width="3"/>
+        <circle cx="200" cy="200" r="62" fill="#2f6bc4"/>
+        <circle cx="200" cy="50" r="22" fill="#9aa1ad"/>
+        <line x1="222" y1="50" x2="300" y2="50" stroke="#1f4e9c" stroke-width="5"/><polygon points="300,41 318,50 300,59" fill="#1f4e9c"/>
+        <text x="250" y="38" font-size="22" fill="#1f4e9c" font-style="italic">υ</text>
+        <line x1="200" y1="74" x2="200" y2="120" stroke="#c2410c" stroke-width="5"/><polygon points="191,120 200,138 209,120" fill="#c2410c"/>
+        <text x="210" y="112" font-size="22" fill="#c2410c" font-style="italic">F</text>
+        <text x="200" y="207" font-size="22" fill="#fff" text-anchor="middle">Γη</text>
+        <text x="200" y="18" font-size="20" fill="#5b6475" text-anchor="middle">Σελήνη</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- 3 Τύπος 1 -->
+<section class="slide">
+  <span class="tag">Τύπος 1</span>
+  <h2>Νόμος της παγκόσμιας έλξης</h2>
+  <div class="row">
+    <div class="col">
+      <div class="formula-box"><span class="m"><i>F</i> = <i>G</i> <span class="frac"><span><i>m</i><sub>1</sub> <i>m</i><sub>2</sub></span><span><i>r</i><sup>2</sup></span></span></span></div>
+      <div class="legend">
+        <div><b>F</b> μέτρο της ελκτικής δύναμης (N)</div>
+        <div><b>m₁, m₂</b> μάζες των σωμάτων (kg)</div>
+        <div><b>r</b> απόσταση (για σφαίρες: απόσταση κέντρων) (m)</div>
+        <div><b>G</b> = 6,67·10<sup>−11</sup> N·m²/kg² (σταθερά παγκόσμιας έλξης)</div>
+      </div>
+      <div class="card" style="font-size:21px;line-height:1.45">Η δύναμη είναι πάντα <b>ελκτική</b>, <b>κεντρική</b> και <b>συντηρητική</b>. Τα δύο σώματα δέχονται δυνάμεις <b>ίσου μέτρου και αντίθετης κατεύθυνσης</b> (3ος νόμος Νεύτωνα).</div>
+    </div>
+    <div class="col" style="flex:.85">
+      <div class="card" style="flex:1;display:flex;flex-direction:column;gap:6px">
+        <div style="font-size:20px;font-weight:700;color:var(--accent)">Πειραματίσου</div>
+        <svg id="lawSvg" width="100%" height="170" viewBox="0 0 480 150"></svg>
+        <div class="sl"><span>m₁ ×</span><input type="range" id="sm1" min="1" max="4" step="1" value="1"><span id="vm1">1</span></div>
+        <div class="sl"><span>m₂ ×</span><input type="range" id="sm2" min="1" max="4" step="1" value="1"><span id="vm2">1</span></div>
+        <div class="sl"><span>r ×</span><input type="range" id="sr" min="1" max="4" step="1" value="1"><span id="vr">1</span></div>
+        <div style="font-size:24px">Η δύναμη γίνεται: <span class="readout" id="fout">1 · F</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 Ερώτηση 1 -->
+<section class="slide">
+  <span class="tag q">Ερώτηση 1</span>
+  <div class="qtext">Δύο σώματα έλκονται με δύναμη <span class="m"><i>F</i></span>. Αν <b>διπλασιάσουμε την απόσταση</b> μεταξύ τους, η δύναμη έλξης:</div>
+  <div class="quiz" data-answer="c">
+    <div class="opts">
+      <button class="opt" data-k="a"><span class="let">α)</span> διπλασιάζεται</button>
+      <button class="opt" data-k="b"><span class="let">β)</span> υποδιπλασιάζεται</button>
+      <button class="opt" data-k="c"><span class="let">γ)</span> υποτετραπλασιάζεται</button>
+      <button class="opt" data-k="d"><span class="let">δ)</span> τετραπλασιάζεται</button>
+    </div>
+    <div class="feedback" data-good="Σωστά! Η δύναμη είναι αντιστρόφως ανάλογη του r². Με r → 2r ο παρονομαστής γίνεται 4r², άρα F′ = F/4." data-bad="Όχι ακριβώς. Η απόσταση είναι στον παρονομαστή και στο τετράγωνο: με r → 2r γίνεται 4r², άρα F′ = F/4."></div>
+    <div class="btnrow"><button class="btn ghost" data-act="reset-quiz">Ξανά</button></div>
+  </div>
+</section>
+
+<!-- 5 Εφαρμογή 1α -->
+<section class="slide">
+  <span class="tag app">Εφαρμογή 1α</span>
+  <h2>Πόσο ισχυρά έλκονται η Γη και η Σελήνη;</h2>
+  <div class="row">
+    <div class="col" style="flex:.55">
+      <div class="given"><h4>Δίνονται</h4>
+        M<sub>Γ</sub> = 6·10<sup>24</sup> kg<br>M<sub>Σ</sub> = 7,35·10<sup>22</sup> kg<br>r = 3,84·10<sup>8</sup> m (απόσταση κέντρων)<br>G = 6,67·10<sup>−11</sup> N·m²/kg²</div>
+      <div class="given"><h4>Ζητείται</h4>Το μέτρο της δύναμης <i>F</i>.</div>
+    </div>
+    <div class="col">
+      <div class="steps">
+        <div class="step">Εφαρμόζουμε τον νόμο: <span class="m"><i>F</i> = <i>G</i> <span class="frac"><span><i>M</i><sub>Γ</sub><i>M</i><sub>Σ</sub></span><span><i>r</i><sup>2</sup></span></span></span></div>
+        <div class="step"><span class="m"><i>F</i> = 6,67·10<sup>−11</sup> · <span class="frac"><span>6·10<sup>24</sup> · 7,35·10<sup>22</sup></span><span>(3,84·10<sup>8</sup>)<sup>2</sup></span></span></span></div>
+        <div class="step">Αριθμητής: 6,67·10<sup>−11</sup>·6·10<sup>24</sup>·7,35·10<sup>22</sup> ≈ 2,94·10<sup>37</sup><br>Παρονομαστής: (3,84·10<sup>8</sup>)² ≈ 1,47·10<sup>17</sup></div>
+        <div class="step"><span class="answer"><i>F</i> ≈ 2,0·10<sup>20</sup> N</span></div>
+        <div class="step note">Ίδιου μέτρου δύναμη δέχεται και η Γη από τη Σελήνη — αυτή προκαλεί τις παλίρροιες.</div>
+      </div>
+      <div class="btnrow"><button class="btn" data-act="next-step">Επόμενο βήμα ▸</button><button class="btn ghost" data-act="all-steps">Όλη η λύση</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 Εφαρμογή 1β -->
+<section class="slide">
+  <span class="tag app">Εφαρμογή 1β</span>
+  <h2>Γιατί δεν «κολλάμε» στον διπλανό μας;</h2>
+  <div class="row">
+    <div class="col" style="flex:.55">
+      <div class="given"><h4>Δίνονται</h4>Δύο μαθητές με μάζες<br>m₁ = 60 kg και m₂ = 70 kg<br>απέχουν r = 1 m.<br>g₀ = 9,8 m/s²</div>
+      <div class="given"><h4>Ζητούνται</h4>α) Η μεταξύ τους δύναμη έλξης.<br>β) Σύγκριση με το βάρος του πρώτου μαθητή.</div>
+    </div>
+    <div class="col">
+      <div class="steps">
+        <div class="step">α) <span class="m"><i>F</i> = 6,67·10<sup>−11</sup> · <span class="frac"><span>60 · 70</span><span>1<sup>2</sup></span></span></span> = 6,67·10<sup>−11</sup>·4200</div>
+        <div class="step"><span class="answer"><i>F</i> ≈ 2,8·10<sup>−7</sup> N</span></div>
+        <div class="step">β) Βάρος: <span class="m"><i>w</i> = <i>m</i><sub>1</sub><i>g</i><sub>0</sub></span> = 60 · 9,8 ≈ 588 N</div>
+        <div class="step"><span class="m"><span class="frac"><span><i>w</i></span><span><i>F</i></span></span> = <span class="frac"><span>588</span><span>2,8·10<sup>−7</sup></span></span></span> ≈ 2·10<sup>9</sup> — το βάρος είναι περίπου <b>2 δισεκατομμύρια φορές</b> μεγαλύτερο!</div>
+        <div class="step note">Συμπέρασμα: η βαρυτική έλξη γίνεται αισθητή μόνο όταν τουλάχιστον το ένα σώμα έχει τεράστια μάζα (πλανήτης, άστρο).</div>
+      </div>
+      <div class="btnrow"><button class="btn" data-act="next-step">Επόμενο βήμα ▸</button><button class="btn ghost" data-act="all-steps">Όλη η λύση</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 Τύπος 2 -->
+<section class="slide">
+  <span class="tag">Τύπος 2</span>
+  <h2>Βαρυτικό πεδίο και ένταση</h2>
+  <div class="row">
+    <div class="col">
+      <div class="card"><p><b>Βαρυτικό πεδίο</b> ονομάζεται ο χώρος στον οποίο κάθε μάζα δέχεται δύναμη.</p></div>
+      <div class="formula-box"><span class="m"><span class="vec"><i>g</i></span> = <span class="frac"><span><span class="vec"><i>F</i></span></span><span><i>m</i></span></span></span></div>
+      <div class="legend">
+        <div><b>g</b> ένταση του πεδίου σε ένα σημείο (N/kg = m/s²)</div>
+        <div><b>F</b> δύναμη που δέχεται η μάζα <i>m</i> σε εκείνο το σημείο (N)</div>
+        <div><b>m</b> μάζα που τοποθετούμε στο σημείο (kg)</div>
+      </div>
+    </div>
+    <div class="col" style="flex:.8">
+      <div class="card" style="font-size:22px;line-height:1.5">
+        <ul style="padding-left:22px">
+          <li>Η ένταση είναι <b>διανυσματικό</b> μέγεθος, με την <b>ίδια κατεύθυνση</b> με τη δύναμη.</li>
+          <li>Χαρακτηρίζει το <b>σημείο του πεδίου</b>, όχι το σώμα που βάζουμε εκεί.</li>
+          <li>Ισούται με την <b>επιτάχυνση</b> που αποκτά ένα σώμα που αφήνεται ελεύθερο στο σημείο αυτό.</li>
+          <li>Γι’ αυτό 1 N/kg = 1 m/s².</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 Ερώτηση 2 -->
+<section class="slide">
+  <span class="tag q">Ερώτηση 2</span>
+  <div class="qtext">Σε ένα σημείο βαρυτικού πεδίου ένα σώμα μάζας <b>2 kg</b> δέχεται δύναμη <b>20 N</b>. Αν στη θέση του βάλουμε σώμα μάζας <b>4 kg</b>, η ένταση του πεδίου στο σημείο αυτό:</div>
+  <div class="quiz" data-answer="b">
+    <div class="opts">
+      <button class="opt" data-k="a"><span class="let">α)</span> διπλασιάζεται σε 20 N/kg</button>
+      <button class="opt" data-k="b"><span class="let">β)</span> μένει ίδια, 10 N/kg</button>
+      <button class="opt" data-k="c"><span class="let">γ)</span> υποδιπλασιάζεται σε 5 N/kg</button>
+      <button class="opt" data-k="d"><span class="let">δ)</span> μηδενίζεται</button>
+    </div>
+    <div class="feedback" data-good="Σωστά! g = 20/2 = 10 N/kg. Με διπλάσια μάζα διπλασιάζεται και η δύναμη (40 N), οπότε g = 40/4 = 10 N/kg. Η ένταση δεν εξαρτάται από το σώμα που τοποθετούμε." data-bad="Όχι. Με μάζα 4 kg η δύναμη γίνεται 40 N, άρα g = 40/4 = 10 N/kg, όσο και πριν. Η ένταση χαρακτηρίζει το σημείο του πεδίου, όχι το σώμα."></div>
+    <div class="btnrow"><button class="btn ghost" data-act="reset-quiz">Ξανά</button></div>
+  </div>
+</section>
+
+<!-- 9 Εφαρμογή 2 -->
+<section class="slide">
+  <span class="tag app">Εφαρμογή 2</span>
+  <h2>Ζυγίζοντας ένα σώμα στη Σελήνη</h2>
+  <div class="row">
+    <div class="col" style="flex:.55">
+      <div class="given"><h4>Δίνονται</h4>Σώμα μάζας m = 5 kg στην επιφάνεια της Σελήνης δέχεται βαρυτική δύναμη F = 8,1 N.<br>g₀ = 9,8 m/s² (Γη)</div>
+      <div class="given"><h4>Ζητούνται</h4>α) Η ένταση g<sub>Σ</sub> στην επιφάνεια της Σελήνης.<br>β) Το βάρος αστροναύτη 70 kg στη Σελήνη και στη Γη.</div>
+    </div>
+    <div class="col">
+      <div class="steps">
+        <div class="step">α) <span class="m"><i>g</i><sub>Σ</sub> = <span class="frac"><span><i>F</i></span><span><i>m</i></span></span> = <span class="frac"><span>8,1</span><span>5</span></span></span></div>
+        <div class="step"><span class="answer"><i>g</i><sub>Σ</sub> = 1,62 N/kg = 1,62 m/s²</span></div>
+        <div class="step">β) Στη Σελήνη: <span class="m"><i>w</i><sub>Σ</sub> = <i>m g</i><sub>Σ</sub></span> = 70·1,62 ≈ <b>113 N</b></div>
+        <div class="step">Στη Γη: <span class="m"><i>w</i><sub>Γ</sub> = <i>m g</i><sub>0</sub></span> = 70·9,8 = <b>686 N</b> — περίπου <b>6 φορές</b> μεγαλύτερο.</div>
+        <div class="step note">Η μάζα του αστροναύτη (70 kg) είναι ίδια παντού· αλλάζει μόνο το βάρος του.</div>
+      </div>
+      <div class="btnrow"><button class="btn" data-act="next-step">Επόμενο βήμα ▸</button><button class="btn ghost" data-act="all-steps">Όλη η λύση</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 Τύπος 3 -->
+<section class="slide">
+  <span class="tag">Τύπος 3</span>
+  <h2>Ένταση πεδίου σημειακής μάζας</h2>
+  <div class="row">
+    <div class="col">
+      <div class="steps" style="flex:0 0 auto">
+        <div class="step shown">Μάζα <i>m</i> σε απόσταση <i>r</i> από τη μάζα <i>M</i> δέχεται: <span class="m"><i>F</i> = <i>G</i><span class="frac"><span><i>Mm</i></span><span><i>r</i><sup>2</sup></span></span></span></div>
+        <div class="step shown">Διαιρούμε με <i>m</i> (<span class="m"><i>g</i> = <i>F</i>/<i>m</i></span>), οπότε η <i>m</i> απλοποιείται:</div>
+      </div>
+      <div class="formula-box"><span class="m"><i>g</i> = <i>G</i> <span class="frac"><span><i>M</i></span><span><i>r</i><sup>2</sup></span></span></span></div>
+      <div class="legend">
+        <div><b>M</b> μάζα που δημιουργεί το πεδίο (kg)</div>
+        <div><b>r</b> απόσταση του σημείου από τη μάζα <i>M</i> (m)</div>
+      </div>
+    </div>
+    <div class="col" style="flex:.75;align-items:center;justify-content:flex-start">
+      <svg width="270" height="270" viewBox="-200 -200 400 400" id="fieldSvg"></svg>
+      <div class="note" style="text-align:center">Οι δυναμικές γραμμές δείχνουν προς τη μάζα <i>M</i> και πυκνώνουν κοντά της.</div>
+      <div class="card" style="font-size:20px;line-height:1.4">Ομογενής σφαίρα μάζας <i>M</i> και ακτίνας <i>R</i> δημιουργεί <b>έξω</b> από αυτή (<i>r</i> ≥ <i>R</i>) πεδίο ίδιο με σημειακής μάζας <i>M</i> στο κέντρο της.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 Ερώτηση 3 -->
+<section class="slide">
+  <span class="tag q">Ερώτηση 3</span>
+  <div class="qtext">Σε απόσταση <span class="m"><i>r</i></span> από μια σημειακή μάζα <span class="m"><i>M</i></span> η ένταση του πεδίου έχει μέτρο <span class="m"><i>g</i></span>. Σε απόσταση <span class="m">3<i>r</i></span> το μέτρο της έντασης είναι:</div>
+  <div class="quiz" data-answer="b">
+    <div class="opts">
+      <button class="opt" data-k="a"><span class="let">α)</span> <span class="m"><i>g</i>/3</span></button>
+      <button class="opt" data-k="b"><span class="let">β)</span> <span class="m"><i>g</i>/9</span></button>
+      <button class="opt" data-k="c"><span class="let">γ)</span> <span class="m">3<i>g</i></span></button>
+      <button class="opt" data-k="d"><span class="let">δ)</span> <span class="m">9<i>g</i></span></button>
+    </div>
+    <div class="feedback" data-good="Σωστά! g = GM/r². Με r → 3r ο παρονομαστής γίνεται 9r², άρα g′ = g/9." data-bad="Όχι. Η ένταση είναι αντιστρόφως ανάλογη του τετραγώνου της απόστασης: (3r)² = 9r², άρα g′ = g/9."></div>
+    <div class="btnrow"><button class="btn ghost" data-act="reset-quiz">Ξανά</button></div>
+  </div>
+</section>
+
+<!-- 12 Εφαρμογή 3α -->
+<section class="slide">
+  <span class="tag app">Εφαρμογή 3α</span>
+  <h2>Η ένταση στην επιφάνεια της Γης</h2>
+  <div class="row">
+    <div class="col" style="flex:.55">
+      <div class="given"><h4>Δίνονται</h4>M<sub>Γ</sub> = 6·10<sup>24</sup> kg<br>R<sub>Γ</sub> = 6400 km = 6,4·10<sup>6</sup> m<br>G = 6,67·10<sup>−11</sup> N·m²/kg²</div>
+      <div class="given"><h4>Ζητείται</h4>Η ένταση g₀ στην επιφάνεια της Γης.</div>
+    </div>
+    <div class="col">
+      <div class="steps">
+        <div class="step">Στην επιφάνεια <span class="m"><i>r</i> = <i>R</i><sub>Γ</sub></span>, οπότε: <span class="m"><i>g</i><sub>0</sub> = <i>G</i><span class="frac"><span><i>M</i><sub>Γ</sub></span><span><i>R</i><sub>Γ</sub><sup>2</sup></span></span></span></div>
+        <div class="step"><span class="m"><i>g</i><sub>0</sub> = 6,67·10<sup>−11</sup> · <span class="frac"><span>6·10<sup>24</sup></span><span>(6,4·10<sup>6</sup>)<sup>2</sup></span></span> = <span class="frac"><span>4,0·10<sup>14</sup></span><span>4,1·10<sup>13</sup></span></span></span></div>
+        <div class="step"><span class="answer"><i>g</i><sub>0</sub> ≈ 9,8 m/s²</span></div>
+        <div class="step note">Αυτή είναι η γνωστή «επιτάχυνση της βαρύτητας»: είναι η ένταση του βαρυτικού πεδίου της Γης στην επιφάνειά της.</div>
+      </div>
+      <div class="btnrow"><button class="btn" data-act="next-step">Επόμενο βήμα ▸</button><button class="btn ghost" data-act="all-steps">Όλη η λύση</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 Εφαρμογή 3β -->
+<section class="slide">
+  <span class="tag app">Εφαρμογή 3β</span>
+  <h2>«Ζυγίζουμε» τη Γη</h2>
+  <div class="row">
+    <div class="col" style="flex:.55">
+      <div class="given"><h4>Δίνονται</h4>g₀ = 9,8 m/s² (μετριέται με ελεύθερη πτώση)<br>R<sub>Γ</sub> = 6,4·10<sup>6</sup> m<br>G = 6,67·10<sup>−11</sup> N·m²/kg²</div>
+      <div class="given"><h4>Ζητείται</h4>Η μάζα της Γης M<sub>Γ</sub>.</div>
+    </div>
+    <div class="col">
+      <div class="steps">
+        <div class="step">Λύνουμε τον τύπο ως προς τη μάζα: <span class="m"><i>g</i><sub>0</sub> = <i>G</i><span class="frac"><span><i>M</i><sub>Γ</sub></span><span><i>R</i><sub>Γ</sub><sup>2</sup></span></span> ⇒ <i>M</i><sub>Γ</sub> = <span class="frac"><span><i>g</i><sub>0</sub><i>R</i><sub>Γ</sub><sup>2</sup></span><span><i>G</i></span></span></span></div>
+        <div class="step"><span class="m"><i>M</i><sub>Γ</sub> = <span class="frac"><span>9,8 · (6,4·10<sup>6</sup>)<sup>2</sup></span><span>6,67·10<sup>−11</sup></span></span> = <span class="frac"><span>4,0·10<sup>14</sup></span><span>6,67·10<sup>−11</sup></span></span></span></div>
+        <div class="step"><span class="answer"><i>M</i><sub>Γ</sub> ≈ 6,0·10<sup>24</sup> kg</span></div>
+        <div class="step note">Μόλις μετρήθηκε η σταθερά G (Cavendish, 1798), έγινε δυνατό να υπολογιστεί η μάζα της Γης με αυτόν ακριβώς τον τρόπο.</div>
+      </div>
+      <div class="btnrow"><button class="btn" data-act="next-step">Επόμενο βήμα ▸</button><button class="btn ghost" data-act="all-steps">Όλη η λύση</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 Τύπος 4 -->
+<section class="slide">
+  <span class="tag">Τύπος 4</span>
+  <h2>Πώς μεταβάλλεται η ένταση με το ύψος</h2>
+  <div class="row">
+    <div class="col" style="flex:.95">
+      <div class="note" style="font-size:21px">Σε ύψος <i>h</i>: <span class="m"><i>g</i> = <i>G</i><span class="frac"><span><i>M</i></span><span>(<i>R</i>+<i>h</i>)<sup>2</sup></span></span></span> και στην επιφάνεια <span class="m"><i>g</i><sub>0</sub> = <i>G</i><span class="frac"><span><i>M</i></span><span><i>R</i><sup>2</sup></span></span></span>. Διαιρώντας κατά μέλη:</div>
+      <div class="formula-box"><span class="m"><i>g</i> = <i>g</i><sub>0</sub> <span class="frac"><span><i>R</i><sup>2</sup></span><span>(<i>R</i>+<i>h</i>)<sup>2</sup></span></span></span></div>
+      <div class="legend">
+        <div><b>g₀</b> ένταση στην επιφάνεια (≈ 9,8 m/s²)</div>
+        <div><b>R</b> ακτίνα της Γης (6400 km)</div>
+        <div><b>h</b> ύψος από την επιφάνεια</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card" style="flex:1;display:flex;flex-direction:column;gap:8px">
+        <div style="font-size:20px;font-weight:700;color:var(--accent)">Πειραματίσου: ανέβα ψηλότερα</div>
+        <svg id="ghSvg" width="100%" height="200" viewBox="0 0 520 200"></svg>
+        <div class="sl" style="grid-template-columns:70px 1fr 140px"><span><i>h</i> =</span><input type="range" id="sh" min="0" max="25600" step="100" value="0"><span id="vh">0 km</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button class="chip" data-h="0">Επιφάνεια</button>
+          <button class="chip" data-h="8.8">Έβερεστ</button>
+          <button class="chip" data-h="400">ISS (400 km)</button>
+          <button class="chip" data-h="6400">h = R</button>
+          <button class="chip" data-h="20200">GPS</button>
+        </div>
+        <div style="font-size:24px"><i>g</i> = <span class="readout" id="gout">9,80 m/s²</span> <span class="muted" id="gpct">(100% του g₀)</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 Ερώτηση 4 -->
+<section class="slide">
+  <span class="tag q">Ερώτηση 4</span>
+  <div class="qtext">Σε ποιο ύψος <span class="m"><i>h</i></span> από την επιφάνεια της Γης η ένταση του βαρυτικού πεδίου γίνεται <span class="m"><i>g</i><sub>0</sub>/4</span>; (<span class="m"><i>R</i></span> η ακτίνα της Γης)</div>
+  <div class="quiz" data-answer="b">
+    <div class="opts">
+      <button class="opt" data-k="a"><span class="let">α)</span> <span class="m"><i>h</i> = <i>R</i>/2</span></button>
+      <button class="opt" data-k="b"><span class="let">β)</span> <span class="m"><i>h</i> = <i>R</i></span></button>
+      <button class="opt" data-k="c"><span class="let">γ)</span> <span class="m"><i>h</i> = 2<i>R</i></span></button>
+      <button class="opt" data-k="d"><span class="let">δ)</span> <span class="m"><i>h</i> = 4<i>R</i></span></button>
+    </div>
+    <div class="feedback" data-good="Σωστά! Πρέπει (R+h)² = 4R², δηλαδή R+h = 2R, άρα h = R. Προσοχή: μετράει η απόσταση από το ΚΕΝΤΡΟ της Γης, όχι το ύψος." data-bad="Όχι. Θέλουμε R²/(R+h)² = 1/4, δηλαδή R+h = 2R, άρα h = R. Συχνό λάθος: ξεχνάμε ότι η απόσταση μετριέται από το κέντρο της Γης."></div>
+    <div class="btnrow"><button class="btn ghost" data-act="reset-quiz">Ξανά</button></div>
+  </div>
+</section>
+
+<!-- 16 Εφαρμογή 4α -->
+<section class="slide">
+  <span class="tag app">Εφαρμογή 4α</span>
+  <h2>Υπάρχει βαρύτητα στον Διεθνή Διαστημικό Σταθμό;</h2>
+  <div class="row">
+    <div class="col" style="flex:.55">
+      <div class="given"><h4>Δίνονται</h4>Ύψος τροχιάς ISS: h = 400 km<br>R = 6400 km<br>g₀ = 9,8 m/s²</div>
+      <div class="given"><h4>Ζητείται</h4>Η ένταση g στο ύψος του σταθμού.</div>
+    </div>
+    <div class="col">
+      <div class="steps">
+        <div class="step"><span class="m"><i>g</i> = <i>g</i><sub>0</sub> <span class="frac"><span><i>R</i><sup>2</sup></span><span>(<i>R</i>+<i>h</i>)<sup>2</sup></span></span> = 9,8 · <span class="frac"><span>6400<sup>2</sup></span><span>6800<sup>2</sup></span></span></span> <span class="note">(τα km απλοποιούνται)</span></div>
+        <div class="step"><span class="m"><span class="frac"><span>6400</span><span>6800</span></span></span> ≈ 0,941 &nbsp;⇒&nbsp; 0,941² ≈ 0,886</div>
+        <div class="step"><span class="answer"><i>g</i> ≈ 8,7 m/s²</span> — περίπου το <b>89%</b> του g₀!</div>
+        <div class="step"><b>Τότε γιατί οι αστροναύτες αιωρούνται;</b> Επειδή ο σταθμός και οι αστροναύτες <b>πέφτουν ελεύθερα</b> μαζί, με την ίδια επιτάχυνση <i>g</i>, όπως η Σελήνη στην αρχή του μαθήματος.</div>
+      </div>
+      <div class="btnrow"><button class="btn" data-act="next-step">Επόμενο βήμα ▸</button><button class="btn ghost" data-act="all-steps">Όλη η λύση</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 17 Εφαρμογή 4β -->
+<section class="slide">
+  <span class="tag app">Εφαρμογή 4β</span>
+  <h2>Σε ποιο ύψος η ένταση γίνεται 9 φορές μικρότερη;</h2>
+  <div class="row">
+    <div class="col" style="flex:.55">
+      <div class="given"><h4>Δίνονται</h4>R = 6400 km<br>Ζητούμενη ένταση: g = g₀/9</div>
+      <div class="given"><h4>Ζητείται</h4>Το ύψος h.</div>
+    </div>
+    <div class="col">
+      <div class="steps">
+        <div class="step"><span class="m"><span class="frac"><span><i>g</i><sub>0</sub></span><span>9</span></span> = <i>g</i><sub>0</sub> <span class="frac"><span><i>R</i><sup>2</sup></span><span>(<i>R</i>+<i>h</i>)<sup>2</sup></span></span> ⇒ (<i>R</i>+<i>h</i>)<sup>2</sup> = 9<i>R</i><sup>2</sup></span></div>
+        <div class="step">Παίρνουμε τετραγωνική ρίζα (θετικές ποσότητες): <span class="m"><i>R</i>+<i>h</i> = 3<i>R</i></span></div>
+        <div class="step"><span class="answer"><span class="m"><i>h</i> = 2<i>R</i></span> = 12 800 km</span></div>
+        <div class="step note">Γενικά: για ένταση g₀/n², η απόσταση από το κέντρο είναι nR, άρα h = (n−1)R.</div>
+      </div>
+      <div class="btnrow"><button class="btn" data-act="next-step">Επόμενο βήμα ▸</button><button class="btn ghost" data-act="all-steps">Όλη η λύση</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 18 Τύπος 5 -->
+<section class="slide">
+  <span class="tag">Τύπος 5</span>
+  <h2>Ένταση από δύο ή περισσότερες μάζες</h2>
+  <div class="row">
+    <div class="col">
+      <div class="formula-box"><span class="m"><span class="vec"><i>g</i></span><sub>ολ</sub> = <span class="vec"><i>g</i></span><sub>1</sub> + <span class="vec"><i>g</i></span><sub>2</sub> + …</span></div>
+      <div class="card" style="font-size:22px;line-height:1.5">
+        <ul style="padding-left:22px">
+          <li>Κάθε μάζα δημιουργεί το δικό της πεδίο, σαν να μην υπήρχαν οι άλλες (<b>αρχή της επαλληλίας</b>).</li>
+          <li>Οι εντάσεις προστίθενται <b>διανυσματικά</b>.</li>
+          <li>Ανάμεσα σε δύο μάζες υπάρχει σημείο όπου <span class="m"><i>g</i><sub>1</sub> = <i>g</i><sub>2</sub></span> και αντίθετες, άρα <span class="m"><i>g</i><sub>ολ</sub> = 0</span>.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col" style="flex:.9;justify-content:center">
+      <svg width="100%" height="240" viewBox="0 0 520 240">
+        <line x1="60" y1="130" x2="460" y2="130" stroke="#bbb" stroke-dasharray="6 6" stroke-width="2"/>
+        <circle cx="70" cy="130" r="22" fill="#2f6bc4"/><text x="70" y="137" font-size="20" text-anchor="middle" fill="#fff" font-style="italic">M</text>
+        <circle cx="440" cy="130" r="40" fill="#2f6bc4"/><text x="440" y="138" font-size="22" text-anchor="middle" fill="#fff" font-style="italic">4M</text>
+        <circle cx="193" cy="130" r="7" fill="#c2410c"/><text x="193" y="168" font-size="20" text-anchor="middle" fill="#c2410c">Σ</text>
+        <line x1="193" y1="110" x2="128" y2="110" stroke="#1f4e9c" stroke-width="5"/><polygon points="128,101 110,110 128,119" fill="#1f4e9c"/>
+        <text x="140" y="96" font-size="20" fill="#1f4e9c" font-style="italic">g₁</text>
+        <line x1="193" y1="110" x2="258" y2="110" stroke="#15803d" stroke-width="5"/><polygon points="258,101 276,110 258,119" fill="#15803d"/>
+        <text x="236" y="96" font-size="20" fill="#15803d" font-style="italic">g₂</text>
+        <text x="130" y="205" font-size="18" text-anchor="middle" fill="#5b6475">x</text>
+        <line x1="70" y1="190" x2="193" y2="190" stroke="#5b6475" stroke-width="2"/>
+        <text x="317" y="205" font-size="18" text-anchor="middle" fill="#5b6475">d − x</text>
+        <line x1="193" y1="190" x2="440" y2="190" stroke="#5b6475" stroke-width="2"/>
+      </svg>
+      <div class="note" style="text-align:center">Στο σημείο Σ οι δύο εντάσεις έχουν ίσα μέτρα και αντίθετες κατευθύνσεις.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 19 Ερώτηση 5 -->
+<section class="slide">
+  <span class="tag q">Ερώτηση 5</span>
+  <div class="qtext">Δύο σημειακές μάζες <span class="m"><i>M</i></span> και <span class="m">4<i>M</i></span> βρίσκονται σε απόσταση <span class="m"><i>d</i></span>. Το σημείο όπου η συνολική ένταση είναι μηδέν βρίσκεται:</div>
+  <div class="quiz" data-answer="b">
+    <div class="opts">
+      <button class="opt" data-k="a"><span class="let">α)</span> ακριβώς στο μέσο της απόστασης</button>
+      <button class="opt" data-k="b"><span class="let">β)</span> πιο κοντά στη μάζα <span class="m">&nbsp;<i>M</i></span></button>
+      <button class="opt" data-k="c"><span class="let">γ)</span> πιο κοντά στη μάζα <span class="m">&nbsp;4<i>M</i></span></button>
+      <button class="opt" data-k="d"><span class="let">δ)</span> έξω από το τμήμα που τις ενώνει</button>
+    </div>
+    <div class="feedback" data-good="Σωστά! Για να «ισοφαρίσει» τη μεγαλύτερη μάζα, η μικρότερη πρέπει να είναι πιο κοντά: GM/x² = G·4M/(d−x)² ⇒ d−x = 2x ⇒ x = d/3." data-bad="Όχι. Η μεγαλύτερη μάζα δημιουργεί ισχυρότερο πεδίο, οπότε το σημείο ισορροπίας πρέπει να είναι πιο κοντά στη μικρότερη: GM/x² = G·4M/(d−x)² ⇒ x = d/3."></div>
+    <div class="btnrow"><button class="btn ghost" data-act="reset-quiz">Ξανά</button></div>
+  </div>
+</section>
+
+<!-- 20 Εφαρμογή 5 -->
+<section class="slide">
+  <span class="tag app">Εφαρμογή 5</span>
+  <h2>Πού «σβήνει» η βαρύτητα ανάμεσα σε Γη και Σελήνη;</h2>
+  <div class="row">
+    <div class="col" style="flex:.55">
+      <div class="given"><h4>Δίνονται</h4>M<sub>Γ</sub> ≈ 81 M<sub>Σ</sub><br>Απόσταση κέντρων d = 3,84·10<sup>8</sup> m</div>
+      <div class="given"><h4>Ζητείται</h4>Η απόσταση x από το κέντρο της Γης του σημείου όπου η συνολική ένταση είναι μηδέν.</div>
+    </div>
+    <div class="col">
+      <div class="steps">
+        <div class="step">Στο σημείο Σ: <span class="m"><i>g</i><sub>Γ</sub> = <i>g</i><sub>Σ</sub> ⇒ <i>G</i><span class="frac"><span><i>M</i><sub>Γ</sub></span><span><i>x</i><sup>2</sup></span></span> = <i>G</i><span class="frac"><span><i>M</i><sub>Σ</sub></span><span>(<i>d</i>−<i>x</i>)<sup>2</sup></span></span></span></div>
+        <div class="step"><span class="m"><span class="frac"><span><i>x</i><sup>2</sup></span><span>(<i>d</i>−<i>x</i>)<sup>2</sup></span></span> = <span class="frac"><span><i>M</i><sub>Γ</sub></span><span><i>M</i><sub>Σ</sub></span></span> = 81 ⇒ <span class="frac"><span><i>x</i></span><span><i>d</i>−<i>x</i></span></span> = 9</span></div>
+        <div class="step"><span class="m"><i>x</i> = 9<i>d</i> − 9<i>x</i> ⇒ 10<i>x</i> = 9<i>d</i> ⇒ <i>x</i> = 0,9<i>d</i></span></div>
+        <div class="step"><span class="answer"><i>x</i> ≈ 3,46·10<sup>8</sup> m ≈ 346 000 km από το κέντρο της Γης</span></div>
+        <div class="step note">Δηλαδή μόλις ≈ 38 000 km από τη Σελήνη. Πέρα από αυτό το σημείο, ένα διαστημόπλοιο «πέφτει» προς τη Σελήνη.</div>
+      </div>
+      <div class="btnrow"><button class="btn" data-act="next-step">Επόμενο βήμα ▸</button><button class="btn ghost" data-act="all-steps">Όλη η λύση</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 21 Σύνοψη -->
+<section class="slide">
+  <div class="kicker">Σύνοψη</div>
+  <h2>Οι πέντε τύποι του μαθήματος</h2>
+  <table class="sum">
+    <tr><th>Τι υπολογίζουμε</th><th>Τύπος</th><th>Να θυμάμαι</th></tr>
+    <tr><td>Δύναμη μεταξύ δύο μαζών</td><td class="m" style="font-size:31px"><i>F</i> = <i>G</i><span class="frac"><span><i>m</i><sub>1</sub><i>m</i><sub>2</sub></span><span><i>r</i><sup>2</sup></span></span></td><td>πάντα ελκτική · ∝ 1/r²</td></tr>
+    <tr><td>Ένταση (ορισμός)</td><td class="m" style="font-size:31px"><i>g</i> = <span class="frac"><span><i>F</i></span><span><i>m</i></span></span></td><td>δεν εξαρτάται από την <i>m</i></td></tr>
+    <tr><td>Ένταση σημειακής μάζας</td><td class="m" style="font-size:31px"><i>g</i> = <i>G</i><span class="frac"><span><i>M</i></span><span><i>r</i><sup>2</sup></span></span></td><td>r από το κέντρο</td></tr>
+    <tr><td>Ένταση σε ύψος h</td><td class="m" style="font-size:31px"><i>g</i> = <i>g</i><sub>0</sub><span class="frac"><span><i>R</i><sup>2</sup></span><span>(<i>R</i>+<i>h</i>)<sup>2</sup></span></span></td><td>g₀ ≈ 9,8 m/s²</td></tr>
+    <tr><td>Πολλές μάζες</td><td class="m" style="font-size:31px"><span class="vec"><i>g</i></span><sub>ολ</sub> = <span class="vec"><i>g</i></span><sub>1</sub> + <span class="vec"><i>g</i></span><sub>2</sub></td><td>διανυσματική πρόσθεση</td></tr>
+  </table>
+</section>
+
+<!-- 22 Τέλος -->
+<section class="slide center">
+  <div class="kicker">Συνεχίζουμε</div>
+  <h1 style="margin:10px 0 24px">Ώρα για το φύλλο εργασίας</h1>
+  <p class="big muted" style="max-width:900px">Ίδια δομή: τύπος → ερώτηση → εφαρμογές.<br>Τα δεδομένα θα τα βρείτε στο πλαίσιο στην αρχή του φύλλου.</p>
+  <div class="btnrow" style="justify-content:center;margin-top:36px"><button class="btn ghost" data-act="go-first">↺ Στην αρχή</button></div>
+</section>
+
+<div id="nav">
+  <button class="btn ghost" id="prevBtn">◂ Πίσω</button>
+  <div class="navmid"><span id="counter"></span><button class="btn ghost" id="fsBtn" title="Πλήρης οθόνη">⛶</button></div>
+  <button class="btn" id="nextBtn">Επόμενο ▸</button>
+</div>
+</div></div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var cur = 0;
+  var stage = document.getElementById('stage');
+
+  function fit(){
+    var s = Math.min(window.innerWidth/1280, window.innerHeight/720);
+    stage.style.transform = 'scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit); fit();
+
+  function show(i){
+    if(i<0||i>=slides.length) return;
+    slides[cur].classList.remove('active');
+    cur = i;
+    slides[cur].classList.add('active');
+    document.getElementById('counter').textContent = (cur+1) + ' / ' + slides.length;
+    document.getElementById('bar').style.width = ((cur+1)/slides.length*100) + '%';
+    document.getElementById('prevBtn').disabled = cur===0;
+  }
+  function hiddenSteps(sl){ return sl.querySelectorAll('.step:not(.shown)'); }
+  function nextStep(sl){
+    var h = hiddenSteps(sl);
+    if(h.length){ h[0].classList.add('shown'); return true; }
+    return false;
+  }
+  function next(){ if(!nextStep(slides[cur])) show(cur+1); }
+  function prev(){ show(cur-1); }
+
+  document.getElementById('nextBtn').onclick = next;
+  document.getElementById('prevBtn').onclick = prev;
+  document.getElementById('fsBtn').onclick = toggleFs;
+  function toggleFs(){
+    var d=document;
+    if(!d.fullscreenElement && !d.webkitFullscreenElement){
+      var e=d.documentElement; (e.requestFullscreen||e.webkitRequestFullscreen||function(){}).call(e);
+    } else { (d.exitFullscreen||d.webkitExitFullscreen||function(){}).call(d); }
+  }
+  document.addEventListener('keydown', function(e){
+    if(e.target && e.target.tagName==='INPUT') return;
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){ e.preventDefault(); next(); }
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); prev(); }
+    else if(e.key==='f'||e.key==='F'){ toggleFs(); }
+    else if(e.key==='Home'){ show(0); }
+  });
+  // swipe
+  var sx=null;
+  stage.addEventListener('touchstart', function(e){ if(e.target.tagName!=='INPUT') sx=e.touches[0].clientX; }, {passive:true});
+  stage.addEventListener('touchend', function(e){
+    if(sx===null) return; var dx=e.changedTouches[0].clientX-sx; sx=null;
+    if(Math.abs(dx)>80){ dx<0?next():prev(); }
+  });
+
+  // buttons with actions
+  stage.addEventListener('click', function(e){
+    var b = e.target.closest('[data-act]'); if(!b) return;
+    var sl = b.closest('.slide'); var act = b.getAttribute('data-act');
+    if(act==='next-step') nextStep(sl);
+    else if(act==='all-steps') sl.querySelectorAll('.step').forEach(function(s){ s.classList.add('shown'); });
+    else if(act==='go-first') show(0);
+    else if(act==='reset-quiz'){
+      var q=b.closest('.quiz'); q.removeAttribute('data-done');
+      q.querySelectorAll('.opt').forEach(function(o){ o.classList.remove('correct','wrong'); });
+      var f=q.querySelector('.feedback'); f.className='feedback';
+    }
+  });
+
+  // quizzes
+  document.querySelectorAll('.quiz').forEach(function(q){
+    q.querySelectorAll('.opt').forEach(function(o){
+      o.addEventListener('click', function(){
+        if(q.getAttribute('data-done')) return;
+        q.setAttribute('data-done','1');
+        var ans=q.getAttribute('data-answer'), k=o.getAttribute('data-k');
+        var f=q.querySelector('.feedback');
+        q.querySelector('.opt[data-k="'+ans+'"]').classList.add('correct');
+        if(k===ans){ f.textContent=f.getAttribute('data-good'); f.className='feedback show good'; }
+        else { o.classList.add('wrong'); f.textContent=f.getAttribute('data-bad'); f.className='feedback show badf'; }
+      });
+    });
+  });
+
+  // law slider
+  var NS='http://www.w3.org/2000/svg';
+  function el(t,a){ var e=document.createElementNS(NS,t); for(var k in a) e.setAttribute(k,a[k]); return e; }
+  function fmt(x){
+    if(Math.abs(x-Math.round(x))<1e-9) return String(Math.round(x));
+    var f=null;
+    for(var d=2; d<=16; d++){ var n=x*d; if(Math.abs(n-Math.round(n))<1e-9){ f=Math.round(n)+'/'+d; break; } }
+    return f || x.toFixed(2).replace('.',',');
+  }
+  function drawLaw(){
+    var m1=+sm1.value, m2=+sm2.value, r=+sr.value;
+    vm1.textContent=m1; vm2.textContent=m2; vr.textContent=r;
+    var F=m1*m2/(r*r);
+    fout.textContent = fmt(F) + ' · F';
+    var svg=document.getElementById('lawSvg'); svg.innerHTML='';
+    var r1=18+9*m1, r2=18+9*m2;
+    var gap=110+ (r-1)*72;
+    var total=r1+gap+r2, x0=(480-total)/2;
+    var c1=x0+r1, c2=x0+r1+gap+r2;
+    svg.appendChild(el('circle',{cx:c1,cy:85,r:r1,fill:'#2f6bc4'}));
+    svg.appendChild(el('circle',{cx:c2,cy:85,r:r2,fill:'#5a7fb8'}));
+    var L=Math.min(14+16*F, (gap/2)-14);
+    if(L<6)L=6;
+    function arrow(x,dir){
+      var xe=x+dir*L;
+      svg.appendChild(el('line',{x1:x,y1:85,x2:xe,y2:85,stroke:'#c2410c','stroke-width':5}));
+      svg.appendChild(el('polygon',{points:(xe)+','+(76)+' '+(xe+dir*12)+',85 '+(xe)+','+(94),fill:'#c2410c'}));
+    }
+    arrow(c1+r1+2, 1); arrow(c2-r2-2, -1);
+    var t=el('text',{x:(c1+c2)/2,y:160,'font-size':18,'text-anchor':'middle',fill:'#5b6475'}); t.textContent='απόσταση: '+r+'·r'; svg.appendChild(t);
+    var t1=el('text',{x:c1,y:91,'font-size':17,'text-anchor':'middle',fill:'#fff'}); t1.textContent='m₁'; svg.appendChild(t1);
+    var t2=el('text',{x:c2,y:91,'font-size':17,'text-anchor':'middle',fill:'#fff'}); t2.textContent='m₂'; svg.appendChild(t2);
+    if(14+16*F > gap/2-14){ var w=el('text',{x:240,y:22,'font-size':15,'text-anchor':'middle',fill:'#5b6475'}); w.textContent='(τα βέλη δεν είναι υπό κλίμακα για μεγάλες τιμές)'; svg.appendChild(w); }
+  }
+  var sm1=document.getElementById('sm1'), sm2=document.getElementById('sm2'), sr=document.getElementById('sr');
+  var vm1=document.getElementById('vm1'), vm2=document.getElementById('vm2'), vr=document.getElementById('vr'), fout=document.getElementById('fout');
+  [sm1,sm2,sr].forEach(function(s){ s.addEventListener('input', drawLaw); });
+  drawLaw();
+
+  // field lines
+  (function(){
+    var svg=document.getElementById('fieldSvg');
+    for(var i=0;i<16;i++){
+      var a=i*Math.PI/8, c=Math.cos(a), s=Math.sin(a);
+      svg.appendChild(el('line',{x1:190*c,y1:190*s,x2:52*c,y2:52*s,stroke:'#1f4e9c','stroke-width':2.5}));
+      var mx=120*c,my=120*s, px=-s,py=c;
+      svg.appendChild(el('polygon',{points:(mx-12*c+7*px)+','+(my-12*s+7*py)+' '+(mx-12*c-7*px)+','+(my-12*s-7*py)+' '+(mx-26*c)+','+(my-26*s),fill:'#1f4e9c'}));
+    }
+    svg.appendChild(el('circle',{cx:0,cy:0,r:44,fill:'#2f6bc4'}));
+    var t=el('text',{x:0,y:9,'font-size':28,'text-anchor':'middle',fill:'#fff','font-style':'italic'}); t.textContent='M'; svg.appendChild(t);
+  })();
+
+  // g(h)
+  var R=6400, g0=9.8;
+  var sh=document.getElementById('sh'), vh=document.getElementById('vh'), gout=document.getElementById('gout'), gpct=document.getElementById('gpct');
+  var gsvg=document.getElementById('ghSvg');
+  var X0=50,X1=500,Y0=170,Y1=15, HMAX=25600;
+  function xp(h){ return X0+(X1-X0)*h/HMAX; }
+  function yp(g){ return Y0-(Y0-Y1)*g/g0; }
+  function drawGH(){
+    var h=+sh.value; gsvg.innerHTML='';
+    gsvg.appendChild(el('line',{x1:X0,y1:Y0,x2:X1,y2:Y0,stroke:'#5b6475','stroke-width':2}));
+    gsvg.appendChild(el('line',{x1:X0,y1:Y0,x2:X0,y2:Y1-5,stroke:'#5b6475','stroke-width':2}));
+    var d='';
+    for(var k=0;k<=200;k++){ var hh=HMAX*k/200, gg=g0*R*R/((R+hh)*(R+hh)); d+=(k?'L':'M')+xp(hh).toFixed(1)+','+yp(gg).toFixed(1); }
+    gsvg.appendChild(el('path',{d:d,fill:'none',stroke:'#1f4e9c','stroke-width':3}));
+    [[0,'0'],[6400,'R'],[12800,'2R'],[19200,'3R'],[25600,'4R']].forEach(function(p){
+      var t=el('text',{x:xp(p[0]),y:Y0+20,'font-size':15,'text-anchor':'middle',fill:'#5b6475'}); t.textContent=p[1]; gsvg.appendChild(t);
+    });
+    [[9.8,'g₀'],[9.8/4,'g₀/4'],[9.8/9,'g₀/9']].forEach(function(p){
+      var t=el('text',{x:X0-6,y:yp(p[0])+5,'font-size':14,'text-anchor':'end',fill:'#5b6475'}); t.textContent=p[1]; gsvg.appendChild(t);
+      gsvg.appendChild(el('line',{x1:X0,y1:yp(p[0]),x2:X1,y2:yp(p[0]),stroke:'#e1dccf','stroke-width':1}));
+    });
+    var g=g0*R*R/((R+h)*(R+h));
+    gsvg.appendChild(el('line',{x1:xp(h),y1:Y0,x2:xp(h),y2:yp(g),stroke:'#c2410c','stroke-width':2,'stroke-dasharray':'4 4'}));
+    gsvg.appendChild(el('circle',{cx:xp(h),cy:yp(g),r:8,fill:'#c2410c'}));
+    var lab=el('text',{x:X1,y:Y0+20,'font-size':15,'text-anchor':'end',fill:'#5b6475'});
+    vh.textContent = (h<100 && h>0 ? String(h).replace('.',',') : Math.round(h).toLocaleString('el-GR')) + ' km';
+    gout.textContent = g.toFixed(2).replace('.',',') + ' m/s²';
+    gpct.textContent = '(' + Math.round(100*g/g0) + '% του g₀)';
+  }
+  sh.addEventListener('input', drawGH);
+  document.querySelectorAll('.chip[data-h]').forEach(function(c){
+    c.addEventListener('click', function(){ sh.value=c.getAttribute('data-h'); drawGH(); vh.textContent=(c.getAttribute('data-h')==='8.8'?'8,8':(+c.getAttribute('data-h')).toLocaleString('el-GR'))+' km'; var h=parseFloat(c.getAttribute('data-h')); var g=g0*R*R/((R+h)*(R+h)); gout.textContent=g.toFixed(2).replace('.',',')+' m/s²'; gpct.textContent='(' + Math.round(100*g/g0) + '% του g₀)'; });
+  });
+  drawGH();
+
+  show(0);
+})();
+</script>
+</body>
+</html>
